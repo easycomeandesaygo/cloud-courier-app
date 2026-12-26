@@ -1,0 +1,55 @@
+name: Build & Publish Android APK
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'game/**'
+      - 'android/**'
+      - '.github/workflows/build-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install ffmpeg & ensure Android SDK platform
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          yes | "${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" >/dev/null || true
+
+      - name: Build & Sign Release APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: bash android/build.sh
+
+      - name: Upload Signed APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CloudCourier-Signed-APK
+          path: |
+            android/dist/云海信使.apk
+            android/dist/CloudCourier-latest.apk
+
+      - name: Update Automated Rolling Release (latest-ci)
+        if: env.KEYSTORE_BASE64 != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v7.0.0
+          name: 《云海信使》v7.0.0 正式在线联机版
+          files: |
+            android/dist/云海信使.apk
+            android/dist/CloudCourier-latest.apk
