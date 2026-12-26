@@ -126,7 +126,7 @@ function home(){
  '<div class="hud">'+btn(avatar+'<span>Lv.'+rank()+'<b><i style="width:'+P.xp%100+'%"></i></b></span>','stats()','rank')+'<div class="grow"></div>'+btn(ic('radar',20),'mockHub()','circle','aria-label="全真模考"')+btn(ic('trophy',21),'arcadeIntro()','circle trophy','aria-label="无尽飞行"')+funds()+circ('gear','settings()','设置')+'</div>'+
  '<button class="cadpaBadge" onclick="cadpaModal()">12+<small>适龄提示</small></button>'+
  '<button class="acctBadge" onclick="'+(logged?'accountCenter()':'loginModal()')+'"><i class="dot '+(logged?'':'off')+'"></i>'+(logged?pLbl+' · #'+esc(st.uid):'微信 / QQ 登录')+'</button>'+
- '<div class="logo"><small>✦ &nbsp; SKY COURIER 9.0 &nbsp; ✦</small><h1><span>云海</span><span>信使</span></h1><div><b></b> '+esc(eb.sub)+' <b></b></div></div>'+
+ '<div class="logo"><small>✦ &nbsp; SKY COURIER 10.0 &nbsp; ✦</small><h1><span>云海</span><span>信使</span></h1><div><b></b> '+esc(eb.sub)+' <b></b></div></div>'+
  homeChallenges()+'<div class="launch">'+
  (!P.examChosen&&typeof examModal==='function'?btn('🎯 备战四级、六级还是雅思？点此选定专属词书 ▸','examModal()','firstExamTip'):'')+
  '<div class="row" style="gap:5px;flex-wrap:wrap;justify-content:center">'+pill(ic('flag',14)+'航线 '+pad(n))+btn('📚 '+esc(eb.pill)+' ▾','examModal()','pill examPill')+btn(ic('shield',14)+diffNames[df]+'难度','diffModal()','pill diffPill dLv'+df)+'</div>'+
@@ -159,7 +159,7 @@ function settings(){
  '<p class="note">涵盖大学英语四级（3,815词）、六级（5,371词）与雅思（4,974+词）共 7,539 个考试大纲词汇，随时可自由切换。</p>'+
  '<div class="row pair">'+btn('玩法说明','guide()','soft')+btn('本地备份码','backupModal()','soft')+'</div>'+
  '<div class="row pair">'+btn('隐私政策',"legalDocModal('privacy')",'soft','style="font-size:12.5px;min-height:36px"')+btn('适龄提示 12+','cadpaModal()','soft','style="font-size:12.5px;min-height:36px"')+'</div>'+
- '<small class="muted">云海信使 9.1.0 · 3D云城争霸精修版 · 四六级·雅思全词库</small>')
+ '<small class="muted">云海信使 10.0.0 · 3D云城云战与四六级雅思全科旗舰版</small>')
 }
 function option(k){P[k]=!(P[k]!==false&&P[k]);save();audioPower();settings()}
 function backupModal(){

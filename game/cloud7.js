@@ -223,6 +223,10 @@ function handleCloudRealtime(msg){
   save(); fx('win')
   notice('🍓 收到在线好友【'+msg.fromName+'】云端投喂：云莓 +'+(msg.berries||2)+'，共修经验 +'+(msg.xp||25)+'！')
  }
+  if(msg.type === 'clash_attacked'){
+   fx('bad')
+   notice('⚔️ 城防警报！【'+msg.attackerName+'】攻打了你的 3D 云城（摧毁 '+msg.pct+'%），可前往战报复仇！')
+  }
 }
 
 function cloudRelaySend(rawJson){
@@ -759,27 +763,42 @@ async function sendOnlineFriendGift(){
 async function leaderboardModal(kind = 'ladder'){
  let s = ensureStore()
  if(!s.consent) return showPrivacyGate()
+ if(typeof syncMyClashBaseCloud === 'function') await syncMyClashBaseCloud(true)
  let res = await cloudApi('GET', '/api/leaderboard')
  if(!res?.ok) return notice(res?.error || '暂未连接在线云服，请先启动云服或检查网关设置')
- let list = kind === 'ladder' ? (res.ladder || []) : (res.bonds || [])
- modal('<div class="row"><h2>🏆 全服天梯与共修榜</h2>'+circ('close','closePop()','关闭')+'</div>' +
+ window._clashLbCache = res.clash || []
+ let list = kind === 'clash' ? window._clashLbCache : kind === 'ladder' ? (res.ladder || []) : (res.bonds || [])
+ modal('<div class="row"><h2>🏆 全服天梯与 3D 云城榜</h2>'+circ('close','closePop()','关闭')+'</div>' +
   '<div class="tabs" style="margin:8px 0">' +
    btn('天梯段位榜', "leaderboardModal('ladder')", 'small '+(kind==='ladder'?'active':'')) +
+   btn('🏰 3D云城榜', "leaderboardModal('clash')", 'small '+(kind==='clash'?'active':'')) +
    btn('双人共修榜', "leaderboardModal('bonds')", 'small '+(kind==='bonds'?'active':'')) +
   '</div>' +
   '<div class="legalScroll" style="max-height:54vh;padding:6px 10px">' +
    list.map((r, i) => {
     let pImg = PET_FORMS[clamp(r.petStage||0, 0, 4)].img, isMe = s.uid && r.uid === s.uid
+    let rightCol = kind === 'clash'
+     ? ('<div style="text-align:right"><b style="color:#b45309;font-size:12.5px">🏆 '+r.trophies+'</b>' +
+        (!isMe && r.buildings?.length ? '<div>'+btn('⚔️ 挑战','challengeClashLord('+i+')','small active','style="min-height:24px;padding:1px 8px;font-size:11px;margin-top:2px"')+'</div>' : '')) + '</div>'
+     : '<b style="color:#0c6d8c;font-size:13px">'+(kind==='ladder'?r.rankRp+' RP':'共修 Lv.'+r.bondLv)+'</b>'
+    let subLine = kind === 'clash' ? ('🏰 主堡 Lv.'+(r.hallLv||1)+' · '+(r.buildings?.length||12)+' 座3D建筑') : ('Lv.'+r.level+' · 共修 Lv.'+r.bondLv)
     return '<div class="lbRow" style="'+(isMe?'background:#fff6d9;border-radius:10px;padding-inline:6px':'')+'">' +
      '<span class="lbRank '+(i<3?'r'+(i+1):'')+'">'+(i+1)+'</span>' +
      '<img src="'+pImg+'" width="32" height="32" style="object-fit:contain">' +
      '<div class="grow"><b>'+esc(r.nickname)+(isMe?' (我)':'')+'</b> '+
       (r.provider?'<span class="provTag '+r.provider+'">'+({wechat:'微信',qq:'QQ',pass:'通行证',official:'皇家'}[r.provider]||'信使')+'</span>':'') +
-      '<small style="display:block;color:#58738c">Lv.'+r.level+' · 共修 Lv.'+r.bondLv+'</small></div>' +
-     '<b style="color:#0c6d8c;font-size:13px">'+(kind==='ladder'?r.rankRp+' RP':'共修 Lv.'+r.bondLv)+'</b></div>'
+      '<small style="display:block;color:#58738c">'+subLine+'</small></div>' +
+     rightCol + '</div>'
    }).join('') +
   '</div>' +
-  '<small class="muted">当前在线 '+Math.max(1, res.onlineCount||1)+' 人 · 参与任意在线匹配均可提升天梯 RP</small>')
+  '<small class="muted">当前在线 '+Math.max(1, res.onlineCount||1)+' 人 · 可直接点击 3D 云城榜上的玩家发起攻城挑战！</small>')
+}
+
+function challengeClashLord(idx){
+ let item = (window._clashLbCache || [])[idx]
+ if(!item || typeof startCloudRivalScout !== 'function') return
+ closePop()
+ startCloudRivalScout(item, false, 0)
 }
 
 function renderOnlinePlaza(message = ''){

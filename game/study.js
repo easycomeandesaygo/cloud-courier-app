@@ -25,9 +25,10 @@ function training(){
  menuEntry('pen','写作纠错',WRITE.length+' 题 · 图表 / 论证 / 语法',"pick(\'w\')",3)+
  menuEntry('bolt','限时突围','综合 10 题 · 每题独立倒计时',"pick(\'x\')",4)+menuEntry('trophy','无尽飞行','穿梭 24 空域 · 连击修复挑战纪录','arcadeIntro()',3)+'</div>'+
  '<div class="paper list">'+cap('五款互动工坊')+miniMenu()+'</div>'+
- '<div class="paper list">'+cap('开口与动笔')+
- menuEntry('mic','口语录音室','Part 1–3 · '+SPEAK.length+' 道题附示范与朗读',"directory(\'s\',1)",1)+
- menuEntry('mail','写作室','Task 1 & 2 · '+ESSAY.length+' 套题与四维智能诊断',"directory(\'e\',1)",2)+'</div></div>',home,'map')
+ '<div class="paper list">'+cap('开口、翻译与写作')+
+ (typeof cetTransDirectory==='function'?menuEntry('dict','四六级段落汉译英','四级 15 篇 + 六级 15 篇 · 15 分制核心译点智能核分','cetTransDirectory()',0):'')+
+ menuEntry('mail','写作室（四六级 & 雅思）','四六级 20 套 + 雅思 '+ESSAY.length+' 套 · 15 分制与四维智能批改',(typeof cetEssayDirectory==='function'&&['cet4','cet6','cet6plus'].includes(curExamKey())?'cetEssayDirectory()':"directory(\'e\',1)"),2)+
+ menuEntry('mic','口语录音室','Part 1–3 · '+SPEAK.length+' 道题附示范与朗读',"directory(\'s\',1)",1)+'</div></div>',home,'map')
 }
 function tabList(options,index,call){return '<div class="tabs">'+options.map((v,i)=>btn(v,call+'('+i+')','small '+(index===i?'active':''))).join('')+'</div>'}
 function pick(t){
@@ -214,8 +215,11 @@ function launchReviewSet(){
 function directory(k,part=1){
  let speak=k==='s',items=speak?SPEAK:ESSAY
  activePage=k
- page('directory',bar(speak?'口语录音室':'写作室','training()',circ('stats','stats()','学习记录'))+
- '<div class="scroll">'+tabList((speak?[1,2,3]:[1,2]).map(i=>(speak?'Part ':'Task ')+i),part-1,'changePart')+
+ let examTabs=(!speak&&typeof cetEssayDirectory==='function')
+  ?'<div class="tabs" style="margin-bottom:8px">'+btn('📘 四级写作 (10套)',"cetEssayDirectory('cet4')",'small')+btn('📙 六级写作 (10套)',"cetEssayDirectory('cet6')",'small')+btn('🎓 雅思 Task 1&2',"directory('e',1)",'small active')+'</div>'
+  :''
+ page('directory',bar(speak?'口语录音室':'写作室 · 四六级与雅思','training()',circ('stats','stats()','学习记录'))+
+ '<div class="scroll">'+examTabs+tabList((speak?[1,2,3]:[1,2]).map(i=>(speak?'Part ':'Task ')+i),part-1,'changePart')+
  '<div class="paper list">'+cap((speak?['日常问答','个人陈述','深入讨论']:['图表与流程 · 150 词','议论文 · 250 词'])[part-1])+
  items.filter(q=>q.part===part).map((q,i)=>btn('<b class="disc d'+(i%4)+'">'+(P.progress[q.id]?ic('tick'):pad(i+1))+'</b><span>'+esc(q.q.split('. ')[0])+(P.drafts[q.id]?'<small>已存 '+wc(P.drafts[q.id])+' 词</small>':'')+'</span>'+ic('next',16),(speak?'talk':'writeTask')+'('+items.indexOf(q)+')','entry task')).join('')+'</div></div>',training,'dusk')
 }

@@ -14,6 +14,7 @@ const CLASH_BLD = {
  elixir:   {name:'圣水采集器', icon:'💜', kind:'econ',  maxLv:10, baseHp:560,  gold:60,  elx:40,  words:2, unlockTh:1, cap:[1,2,2,3,3,3,4,4,4,4], rate:32, desc:'汲取浮岛星露提炼紫晶圣水，用于训练攻城部队与释放词咒。'},
  vault:    {name:'皇家金库', icon:'🏦', kind:'econ',    maxLv:10, baseHp:950,  gold:100, elx:80,  words:2, unlockTh:1, cap:[1,1,2,2,2,2,2,3,3,3], desc:'加固宝库并提升圣水与金币容量上限，在防守战中保护 25% 资源免遭掠夺。'},
  barracks: {name:'云翼兵营', icon:'⚔️', kind:'army',    maxLv:10, baseHp:780,  gold:90,  elx:90,  words:3, unlockTh:1, cap:[1,1,1,2,2,2,2,2,2,2], desc:'升级兵营可解锁疾风弩手、雷霆爆破兵与苍穹圣龙，并全面强化出战兵种属性！'},
+ lab:      {name:'星辉实验室', icon:'🔬', kind:'army',  maxLv:10, baseHp:760,  gold:110, elx:110, words:3, unlockTh:1, cap:[1,1,1,1,1,1,1,1,1,1], desc:'兵种与词咒科技中心！通过背单词将四大 3D 兵团与陨星词咒研发升星至 ★5 传奇阶！'},
  cannon:   {name:'重装加农炮', icon:'🗼', kind:'def',   maxLv:10, baseHp:720,  gold:100, elx:40,  words:2, unlockTh:1, cap:[1,2,2,3,3,4,4,4,5,5], range:4.4, atk:56, cd:1.05, air:false, desc:'360°旋转双管黄铜火炮，对地面攻城部队造成高额单体穿甲伤害。'},
  archer:   {name:'疾风箭塔', icon:'🏹', kind:'def',     maxLv:10, baseHp:640,  gold:90,  elx:60,  words:2, unlockTh:1, cap:[1,2,2,3,3,4,4,4,5,5], range:5.5, atk:42, cd:0.78, air:true,  desc:'高耸入云的警戒哨塔，超远射程快速连射，可同时对地与对空迎击飞龙！'},
  tesla:    {name:'雷暴电磁塔', icon:'⚡', kind:'def',   maxLv:10, baseHp:680,  gold:140, elx:110, words:3, unlockTh:2, cap:[0,1,2,2,3,3,3,4,4,4], range:4.7, atk:64, cd:1.15, air:true,  chain:2, desc:'悬浮紫晶棱镜释放连锁闪电，每次攻击可弹射电击 2 个地面或空中目标！'},
@@ -44,14 +45,21 @@ function ensureClash(){
   raidsWon: 0,
   defWon: 0,
   wordsUpgraded: 0,
-  nextId: 13,
+  nextId: 14,
   lastMine: Date.now() - 1800000,
+  tech: {knight:1, ranger:1, bomber:1, dragon:1, spell:1},
+  localAtkLogs: [],
+  localDefLogs: [
+   {id:901, attackerName:'暗影飞艇团·雷恩', stars:1, pct:54, gold:0, elx:0, revenged:false, attackerBuildings:[['hall',2,4,4],['vault',2,4,3],['mine',2,2,4],['elixir',2,6,4],['cannon',2,3,5],['archer',2,5,3],['tesla',1,5,5],['wall',2,3,3],['wall',2,6,3],['wall',2,3,6]]},
+   {id:902, attackerName:'赤焰掠夺者·凯撒', stars:2, pct:72, gold:0, elx:0, revenged:false, attackerBuildings:[['hall',3,4,4],['vault',3,4,2],['mine',3,2,4],['elixir',3,6,4],['cannon',3,3,5],['archer',3,5,3],['tesla',2,5,5],['mortar',2,3,4],['wall',3,3,3],['wall',3,5,2],['wall',3,2,5]]}
+  ],
   buildings: [
    {id:1,  type:'hall',     lv:1, gx:4, gz:4},
    {id:2,  type:'mine',     lv:1, gx:2, gz:4},
    {id:3,  type:'elixir',   lv:1, gx:6, gz:4},
    {id:4,  type:'vault',    lv:1, gx:4, gz:2},
    {id:5,  type:'barracks', lv:1, gx:4, gz:6},
+   {id:13, type:'lab',      lv:1, gx:2, gz:6},
    {id:6,  type:'cannon',   lv:1, gx:3, gz:5},
    {id:7,  type:'archer',   lv:1, gx:5, gz:3},
    {id:8,  type:'tesla',    lv:1, gx:5, gz:5},
@@ -66,6 +74,14 @@ function ensureClash(){
   for(let k of Object.keys(def)) if(P.clash[k] === undefined) P.clash[k] = JSON.parse(JSON.stringify(def[k]))
  }
  return P.clash
+}
+function clashLabLv(){
+ let arr = ensureClash().buildings.filter(b => b.type === 'lab')
+ return arr.length ? Math.max(...arr.map(b => b.lv)) : 0
+}
+function clashTechStar(key){
+ let t = ensureClash().tech || {}
+ return clamp(t[key] || 1, 1, 5)
 }
 
 function clashHallLv(blds = ensureClash().buildings){
@@ -455,6 +471,16 @@ function create3DBuildingModel(b){
   roof.rotation.y = Math.PI / 4; roof.position.y = 0.14 + 0.54 * sc + 0.23; g.add(roof)
   let sword = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.52, 0.04), goldMat)
   sword.position.set(0, 0.14 + 0.54 * sc + 0.52, 0); g.add(sword)
+ } else if(b.type === 'lab'){
+  let cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.48 * sc, 14), mat3(0x312e81, 0.4, 0.35))
+  cyl.position.y = 0.14 + 0.24 * sc; cyl.castShadow = true; g.add(cyl)
+  let dome = new THREE.Mesh(new THREE.SphereGeometry(0.40, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat3(0xc4b5fd, 0.2, 0.2, {transparent:true, opacity:0.72}))
+  dome.position.y = 0.14 + 0.48 * sc; g.add(dome)
+  let arm = new THREE.Group(); arm.position.y = 0.14 + 0.48 * sc + 0.48
+  let r1 = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.028, 6, 18), goldMat); r1.rotation.x = 0.7; arm.add(r1)
+  let r2 = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.024, 6, 18), mat3(0x38bdf8, 0.2, 0.4)); r2.rotation.y = 0.9; arm.add(r2)
+  let orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.11), mat3(0xf0abfc, 0.1, 0.2, {emissive:0xd946ef, emissiveIntensity:0.8})); arm.add(orb)
+  g.add(arm); g.userData.spinPart = arm
  } else if(b.type === 'cannon'){
   let ped = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.34 * sc, 10), stoneMat)
   ped.position.y = 0.14 + 0.17 * sc; ped.castShadow = true; g.add(ped)
@@ -887,6 +913,8 @@ function clashHub(){
     '<button class="cCamBtn" onclick="clashZoom(-2.0)" aria-label="放大">＋</button>' +
     '<button class="cCamBtn" onclick="clashZoom(2.0)" aria-label="缩小">－</button>' +
     '<button class="cCamBtn" onclick="clashResetCam()" aria-label="切换3D视角">🎥</button>' +
+    '<button class="cCamBtn" onclick="openClashLabModal()" aria-label="星辉兵种科技">🔬</button>' +
+    '<button class="cCamBtn" onclick="openClashBattleLogs()" aria-label="攻防战报与复仇">📜</button>' +
     '<button class="cCamBtn" onclick="clashBlueprintModal()" aria-label="阵型分享码">🔗</button>' +
    '</div>' +
    '<div id="clashCall" class="clashCall"></div>' +
@@ -943,6 +971,7 @@ function renderVillageDock(){
  if(meta.range) statsHtml += '<span>🎯 射程 ' + meta.range + (meta.air ? ' 对空/地' : ' 对地') + '</span>'
  if(meta.rate) statsHtml += '<span>⛏️ 产能 +' + (90 + sel.lv * 45) + '/时</span>'
  if(sel.type === 'barracks') statsHtml += '<span>🐉 已解锁 ' + CLASH_TROOPS.filter(t => t.unlockLv <= sel.lv).map(t => t.icon).join('') + '</span>'
+ if(sel.type === 'lab') statsHtml += '<span style="background:#f3e8ff;color:#6b21a8;cursor:pointer" onclick="openClashLabModal()">🔬 点击进入兵种升星研发 ▸</span>'
 
  let upgBtn = atCap
   ? btn('🌟 已达满级 Lv.' + sel.lv, '', 'small', 'disabled style="min-height:36px;font-size:12px"')
@@ -960,7 +989,7 @@ function renderVillageDock(){
    '<button class="cActBtn build" onclick="openClashBuildShop()"><i>🔨</i><span>背词建造</span></button>' +
    '<button class="cActBtn edit ' + (clash3D.editLayout ? 'on' : '') + '" onclick="toggleClashEdit()"><i>📐</i><span>' + (clash3D.editLayout ? '完成布阵' : '移动布阵') + '</span></button>' +
    '<button class="cActBtn defend" onclick="startTowerDefense()"><i>🛡️</i><span>3D塔防</span></button>' +
-   '<button class="cActBtn raid" onclick="startRaidScout()"><i>⚔️</i><span>掠夺进攻</span></button>' +
+   '<button class="cActBtn raid" onclick="startRaidMatchmaking()"><i>⚔️</i><span>掠夺进攻</span></button>' +
   '</div>'
 }
 
@@ -1203,6 +1232,14 @@ function completeClashWordTrial(){
   spawn3DFx('pillar', wp.x, 0, wp.z, 0xfacc15)
   spawn3DFx('burst', wp.x, 0.9, wp.z, 0xfde047)
   notice('🎉 背词建造完成！【' + CLASH_BLD[nb.type].name + '】已在 3D 云城落成！')
+ } else if(tr.kind === 'tech'){
+  C.tech = C.tech || {knight:1, ranger:1, bomber:1, dragon:1, spell:1}
+  C.tech[tr.techKey] = Math.min(5, (C.tech[tr.techKey] || 1) + 1)
+  save(); fx('win'); refreshClashResHud(); renderVillageDock()
+  spawn3DFx('pillar', 0, 0, 0, 0xa855f7)
+  notice('🔬 科技升星成功！【' + tr.techName + '】晋升至 ★' + C.tech[tr.techKey] + ' 阶！')
+  syncMyClashBaseCloud(true)
+  return
  } else if(tr.kind === 'upgrade'){
   let b = C.buildings.find(x => x.id === tr.bldId)
   if(b){
@@ -1216,6 +1253,165 @@ function completeClashWordTrial(){
   }
  }
  save(); fx('win'); refreshSelectionRing(); refreshClashResHud(); renderVillageDock()
+ syncMyClashBaseCloud(true)
+}
+
+// ============================================================================
+// Arcane Laboratory (🔬 星辉实验室: Troop & Spell ★1–★5 Word Research!)
+// ============================================================================
+function openClashLabModal(){
+ let C = ensureClash(), labLv = clashLabLv()
+ if(!labLv){
+  return modal('<div class="row"><h2>🔬 星辉实验室（未建造）</h2>' + circ('close','closePop()','关闭') + '</div>' +
+   '<p class="note">请先在「🔨 背词建造」中落成 <b>🔬 星辉实验室</b>，即可通过背单词将四大攻城兵团与陨星词咒研发升至 ★5 传奇阶！</p>' +
+   btn('去建造星辉实验室', "closePop();pickBuildPlacement('lab')", 'action shine'))
+ }
+ let maxStar = Math.min(5, labLv + 1)
+ let items = [
+  ...CLASH_TROOPS.map(t => ({key:t.key, icon:t.icon, name:t.name, desc:t.desc + '（每升1星 生命与攻击 +20%）'})),
+  {key:'spell', icon:'☄️', name:'陨星词咒', desc:'轰炸敌方核心防御塔并治愈友军（每升1星 轰炸伤害 +25%）'}
+ ]
+ modal('<div class="row"><h2>🔬 星辉实验室 · Lv.' + labLv + '</h2>' + circ('close','closePop()','关闭') + '</div>' +
+  '<p class="note">当前实验室支持研发上限 <b>★' + maxStar + '</b>（升级实验室可解锁更高星级）。背对对应词数即可为部队永久升星：</p>' +
+  items.map(it => {
+   let st = clashTechStar(it.key), elxCost = st * 130, wNeed = Math.min(5, 2 + st)
+   let canUp = st < maxStar, full = st >= 5
+   return '<div class="line" style="align-items:center;gap:8px;padding:8px 4px">' +
+    '<div class="grow"><b>' + it.icon + ' ' + it.name + ' <span style="color:#d97706">' + '★'.repeat(st) + '☆'.repeat(5 - st) + '</span></b>' +
+    '<small style="display:block;color:#526e86">' + it.desc + '</small></div>' +
+    (full ? '<span class="pill" style="min-height:24px;font-size:11px">满星★5</span>'
+     : canUp ? btn('📚 背' + wNeed + '词升★' + (st + 1) + ' (💜' + elxCost + ')', "startTechWordTrial('" + it.key + "','" + it.icon + it.name + "'," + elxCost + "," + wNeed + ")", 'small active', 'style="min-height:32px;font-size:11.5px"')
+     : '<small style="color:#b45309;font-weight:bold">需实验室Lv.' + st + '</small>') +
+   '</div>'
+  }).join(''))
+}
+
+function startTechWordTrial(techKey, techName, elxCost, need){
+ launchClashWordTrial({
+  kind: 'tech',
+  techKey,
+  techName,
+  title: '🔬 科技升星 · ' + techName + ' → ★' + (clashTechStar(techKey) + 1),
+  goldCost: 0,
+  elxCost,
+  need
+ })
+}
+
+// ============================================================================
+// Live Cloud 3D Base Sync, Online Player Matchmaking, Battle Logs & Revenge!
+// ============================================================================
+let recentCloudRivals = []
+
+async function syncMyClashBaseCloud(silent = true){
+ if(typeof cloudApi !== 'function' || !P.store?.consent || !P.store?.token) return null
+ let C = ensureClash()
+ let petStg = typeof petForm === 'function' ? petForm().stage : 0
+ return await cloudApi('POST', '/api/clash/sync', {
+  trophies: C.trophies,
+  petStage: petStg,
+  buildings: C.buildings.map(x => [x.type, x.lv, x.gx, x.gz])
+ })
+}
+
+function buildFoeFromCloudData(rv, isRevenge = false, revengeLogId = 0){
+ let mul = isRevenge ? 1.3 : 1.0
+ let blds = (rv.buildings || []).slice(0, 48).map((item, idx) => {
+  let [type, lv, gx, gz] = Array.isArray(item) ? item : [item.type, item.lv, item.gx, item.gz]
+  if(!CLASH_BLD[type]) type = 'wall'
+  lv = clamp(+lv || 1, 1, 10); gx = clamp(+gx || 0, 0, 9); gz = clamp(+gz || 0, 0, 9)
+  let maxHp = bldMaxHp(type, lv)
+  return {id: 300 + idx, type, lv, gx, gz, hp: maxHp, maxHp, cdLeft: Math.random() * 0.5}
+ })
+ let hlv = clashHallLv(blds)
+ let pBadge = {wechat:'微信玩家', qq:'QQ玩家', pass:'通行证玩家', official:'皇家守卫'}[rv.provider] || '在线城主'
+ return {
+  isCloud: !!rv.uid,
+  uid: rv.uid || '',
+  rawName: rv.name || rv.nickname || '云海城主',
+  name: (isRevenge ? '🔥复仇 · ' : '🌐' + pBadge + ' · ') + (rv.name || rv.nickname || '云海城主'),
+  trophies: +rv.trophies || (200 + hlv * 120),
+  lootGold: Math.round((rv.lootGold || (300 + hlv * 120)) * mul),
+  lootElx:  Math.round((rv.lootElx  || (280 + hlv * 115)) * mul),
+  winCups:  Math.round((rv.winCups  || (24 + hlv * 2)) * (isRevenge ? 1.25 : 1)),
+  isRevenge,
+  revengeLogId,
+  buildings: blds
+ }
+}
+
+function startCloudRivalScout(rv, isRevenge = false, revengeLogId = 0){
+ let foe = buildFoeFromCloudData(rv, isRevenge, revengeLogId)
+ if(!foe.buildings.length) return startRaidScout()
+ startRaidScout(foe)
+}
+
+async function startRaidMatchmaking(){
+ if(current !== 'clash') clashHub()
+ let C = ensureClash()
+ if(typeof cloudApi === 'function' && P.store?.consent){
+  syncMyClashBaseCloud(true)
+  let excl = recentCloudRivals.slice(-4).join(',')
+  let res = await cloudApi('GET', '/api/clash/match?trophies=' + C.trophies + (excl ? '&exclude=' + encodeURIComponent(excl) : ''))
+  if(res?.ok && res.rival?.buildings?.length){
+   recentCloudRivals.push(res.rival.uid)
+   startCloudRivalScout(res.rival, false, 0)
+   clashCallout('🌐 已匹配到在线城池：【' + res.rival.name + '】！')
+   return
+  }
+ }
+ startRaidScout()
+}
+
+async function openClashBattleLogs(tab = 'def'){
+ let C = ensureClash()
+ let cloudDefs = [], cloudAtks = []
+ if(typeof cloudApi === 'function' && P.store?.consent && P.store?.token){
+  let res = await cloudApi('GET', '/api/clash/logs')
+  if(res?.ok){ cloudDefs = res.defenses || []; cloudAtks = res.attacks || [] }
+ }
+ let allDefs = [
+  ...cloudDefs.map(d => ({...d, isCloud:true})),
+  ...(C.localDefLogs || []).map(d => ({...d, isCloud:false, canRevenge:!d.revenged && d.attackerBuildings?.length >= 3}))
+ ]
+ let allAtks = [...cloudAtks, ...(C.localAtkLogs || [])]
+ window._revengeCache = allDefs
+
+ let rowsHtml = tab === 'def'
+  ? (allDefs.length ? allDefs.map((d, i) =>
+     '<div class="line" style="align-items:center;gap:8px;padding:8px 4px">' +
+      '<div class="grow"><b>' + (d.isCloud ? '🌐 ' : '🏴‍☠️ ') + esc(d.attackerName) + ' <span style="color:#d97706">' + '★'.repeat(d.stars || 0) + '</span> (' + d.pct + '%)</b>' +
+      '<small style="display:block;color:#526e86">' + (d.gold ? '被掠夺 🪙' + d.gold + ' 💜' + d.elx : '🏦 皇家金库完美护产（零损失）') + (d.isRevenge ? ' · 对方复仇战' : '') + '</small></div>' +
+      (d.canRevenge
+       ? btn('🔥 复仇 (1.3×赏金)', 'launchRevengeRaid(' + i + ')', 'small active', 'style="min-height:32px;font-size:11.5px;background:linear-gradient(180deg,#f97316,#dc2626);border-color:#fde68a"')
+       : '<small style="color:#64748b">' + (d.revenged ? '✓ 已复仇' : '已结算') + '</small>') +
+     '</div>').join('') : '<p class="note centerNote">暂无城防受袭记录</p>')
+  : (allAtks.length ? allAtks.slice(0, 15).map(a =>
+     '<div class="line" style="padding:7px 4px"><div><b>⚔️ 攻打 ' + esc(a.defenderName) + ' · ' + '★'.repeat(a.stars || 0) + ' (' + a.pct + '%)</b>' +
+     '<small style="display:block;color:#526e86">掠夺 🪙+' + a.gold + ' 💜+' + a.elx + '</small></div>' +
+     '<b style="color:#0c6d8c">🏆 ' + (a.cupDelta >= 0 ? '+' + a.cupDelta : a.cupDelta) + '</b></div>').join('')
+    : '<p class="note centerNote">暂无进攻战绩，快去搜索对手掠夺资源吧！</p>')
+
+ modal('<div class="row"><h2>📜 3D 云城攻防战报</h2>' + circ('close','closePop()','关闭') + '</div>' +
+  '<div class="tabs" style="margin:6px 0 8px">' +
+   btn('🛡️ 防守与复仇 (' + allDefs.filter(x => x.canRevenge).length + ')', "openClashBattleLogs('def')", 'small ' + (tab === 'def' ? 'active' : '')) +
+   btn('⚔️ 进攻战绩 (' + allAtks.length + ')', "openClashBattleLogs('atk')", 'small ' + (tab === 'atk' ? 'active' : '')) +
+   (P.store?.consent ? btn('🏆 全服云城榜', "leaderboardModal('clash')", 'small') : '') +
+  '</div>' +
+  '<div class="legalScroll" style="max-height:52vh;padding:4px 8px">' + rowsHtml + '</div>')
+}
+
+function launchRevengeRaid(idx){
+ let d = (window._revengeCache || [])[idx]
+ if(!d || !d.attackerBuildings?.length) return notice('无法加载对方城防数据')
+ closePop()
+ startCloudRivalScout({
+  uid: d.isCloud ? d.attackerUid : '',
+  name: d.attackerName,
+  provider: d.isCloud ? 'wechat' : 'official',
+  buildings: d.attackerBuildings
+ }, true, d.id)
+ clashCallout('🔥 复仇之战开启！本战可掠夺 1.3 倍金币与圣水赏金！')
 }
 
 // ============================================================================
@@ -1344,6 +1540,7 @@ function startRaidScout(customFoe = null){
   dropGz: 4,
   troopIdx: 0,
   spellCharge: 1, // starts with 1 ready-to-charge point (3 = Meteor Strike ready!)
+  petCharge: 2,   // 4 = 3D Spirit Pet Hero Ultimate ready!
   combo: 0,
   maxCombo: 0,
   rageTimer: 0,
@@ -1390,7 +1587,7 @@ function renderScoutHud(){
 
 function rerollRival(){
  if(P.money >= 10) P.money -= 10
- fx('tap'); refreshClashResHud(); startRaidScout()
+ fx('tap'); refreshClashResHud(); startRaidMatchmaking()
 }
 
 function beginRaidBattle(){
@@ -1440,6 +1637,7 @@ function startTowerDefense(){
   timeLeft: 90,
   hallDown: false,
   spellCharge: 1,
+  petCharge: 2,
   combo: 0,
   maxCombo: 0,
   rageTimer: 0,
@@ -1482,10 +1680,11 @@ function castMeteorSpell(){
  let b = clash3D.battle; if(!b || b.ended) return
  if(b.spellCharge < 3) return notice('再识对 ' + (3 - b.spellCharge) + ' 个单词即可满蓄力释放【☄️ 陨星天降】！')
  b.spellCharge = 0; fx('win')
+ let spMul = 1 + (clashTechStar('spell') - 1) * 0.25
  if(b.kind === 'raid'){
   // Strike up to 3 alive enemy defenses/buildings + heal allied troops!
   let targets = b.buildings.filter(x => !x.dead && x.type !== 'wall').sort((a, c) => (CLASH_BLD[c.type].atk || 0) - (CLASH_BLD[a.type].atk || 0)).slice(0, 3)
-  let dmg = 260 + clashBarracksLv() * 55
+  let dmg = Math.round((260 + clashBarracksLv() * 55) * spMul)
   for(let t of targets){
    let wp = gridToWorld(t.gx, t.gz)
    spawn3DFx('pillar', wp.x, 0, wp.z, 0xf97316)
@@ -1510,6 +1709,30 @@ function castMeteorSpell(){
  renderBattleDock()
 }
 
+function castPetHeroSkill(){
+ let b = clash3D.battle; if(!b || b.ended) return
+ if((b.petCharge || 0) < 4) return notice('再识对 ' + (4 - (b.petCharge || 0)) + ' 个单词即可释放【🐾 灵宠觉醒星爆】！')
+ b.petCharge = 0; b.rageTimer = Math.max(b.rageTimer, 5.0); fx('win')
+ let stg = typeof petForm === 'function' ? petForm().stage : 0
+ let pName = typeof petForm === 'function' ? petForm().name : '守护灵宠'
+ let pp = clash3D.petMesh ? clash3D.petMesh.position : {x:0, z:0}
+ spawn3DFx('ring', pp.x, 0.2, pp.z, 0xfde047)
+ spawn3DFx('pillar', pp.x, 0, pp.z, 0xfacc15)
+ if(b.kind === 'raid'){
+  let dmg = 190 + stg * 65 + clashBarracksLv() * 30
+  for(let tb of b.buildings.filter(x => !x.dead && x.type !== 'wall').slice(0, 4)){
+   damageClashBuilding(tb, dmg)
+  }
+  for(let u of b.units) if(!u.enemy) u.hp = u.maxHp
+  clashCallout('🐾 ' + pName + '觉醒星爆！全军满血狂暴 + 轰击敌阵！')
+ } else {
+  b.freezeTimer = Math.max(b.freezeTimer, 3.8)
+  let dmg = 210 + stg * 70
+  for(let u of b.units.slice()) if(u.enemy) damageClashUnit(u, dmg)
+  clashCallout('🐾 ' + pName + '守护圣光！冰封全场敌军并轰击 ' + dmg + ' 伤害！')
+ }
+ renderBattleDock()
+}
 function answerBattleWord(oi, btnIdx){
  let b = clash3D.battle; if(!b || b.ended || !b.curQ) return
  let q = b.curQ, ok = oi === q.a
@@ -1522,6 +1745,7 @@ function answerBattleWord(oi, btnIdx){
  if(ok){
   b.combo++; b.maxCombo = Math.max(b.maxCombo, b.combo)
   b.spellCharge = Math.min(3, b.spellCharge + 1)
+  b.petCharge = Math.min(4, (b.petCharge || 0) + 1)
   if(b.combo >= 3) b.rageTimer = 4.5
   fx(isCrit ? 'win' : 'good')
   let w = q.vIdx != null ? VOCAB8[q.vIdx] : null
@@ -1563,8 +1787,9 @@ function answerBattleWord(oi, btnIdx){
 function spawnRaidTroop(key, elite = false){
  let b = clash3D.battle; if(!b) return
  let meta = CLASH_TROOPS.find(t => t.key === key) || CLASH_TROOPS[0]
- let brLv = clashBarracksLv(), petBonus = 1 + ((P.nurture?.petXp || 0) > 200 ? 0.12 : 0.04)
- let mul = (1 + (brLv - 1) * 0.18) * (elite ? 1.45 : 1) * petBonus
+ let brLv = clashBarracksLv(), techStar = clashTechStar(meta.key)
+ let petBonus = 1 + ((P.nurture?.petXp || 0) > 200 ? 0.12 : 0.04)
+ let mul = (1 + (brLv - 1) * 0.16) * (1 + (techStar - 1) * 0.20) * (elite ? 1.45 : 1) * petBonus
  let wp = gridToWorld(b.dropGx, b.dropGz)
  let jitterX = (Math.random() - 0.5) * 0.55, jitterZ = (Math.random() - 0.5) * 0.55
  let u = {
@@ -1881,19 +2106,22 @@ function renderBattleDock(){
   btn(b.kind === 'raid' ? '结算撤军' : '结束守城', 'settleClashEarly()', 'small', 'style="min-height:24px;padding:2px 9px;font-size:11.5px;margin-left:6px"')
 
  let brLv = clashBarracksLv()
+ let petReady = (b.petCharge || 0) >= 4
+ let petBtnHtml = '<button class="troopCard spell ' + (petReady ? 'ready' : '') + '" style="flex-direction:row;min-height:26px;padding:2px 8px;gap:4px" onclick="castPetHeroSkill()"><b>🐾</b><span>' + (petReady ? '灵宠觉醒!' : '灵宠 ' + (b.petCharge||0) + '/4') + '</span></button>'
  let cardsHtml = b.kind === 'raid'
   ? '<div class="troopBar">' +
      CLASH_TROOPS.map((t, i) => {
-      let locked = brLv < t.unlockLv
+      let locked = brLv < t.unlockLv, st = clashTechStar(t.key)
       return '<button class="troopCard ' + (b.troopIdx === i ? 'sel' : '') + '" onclick="selectRaidTroop(' + i + ')">' +
-       '<b>' + t.icon + '</b><span>' + t.name + '</span><em>' + (locked ? '兵营Lv.' + t.unlockLv : '识词召唤') + '</em></button>'
+       '<b>' + t.icon + '</b><span>' + t.name + (st > 1 ? '★' + st : '') + '</span><em>' + (locked ? '兵营Lv.' + t.unlockLv : '识词召唤') + '</em></button>'
      }).join('') +
      '<button class="troopCard spell ' + (b.spellCharge >= 3 ? 'ready' : '') + '" onclick="castMeteorSpell()">' +
-      '<b>☄️</b><span>陨星词咒</span><em>' + (b.spellCharge >= 3 ? '点击轰炸!' : b.spellCharge + '/3 蓄力') + '</em></button>' +
+      '<b>☄️</b><span>陨星★' + clashTechStar('spell') + '</span><em>' + (b.spellCharge >= 3 ? '点击轰炸!' : b.spellCharge + '/3 蓄力') + '</em></button>' +
     '</div>'
-  : '<div class="row" style="justify-content:space-between;margin-bottom:6px">' +
-     '<small style="color:#a5f3fc;font-weight:bold">🛡️ 识词 = 全塔齐射 + 修复城墙 · 连击 ×' + b.combo + '</small>' +
-     '<button class="troopCard spell ' + (b.spellCharge >= 3 ? 'ready' : '') + '" style="flex-direction:row;min-height:30px;padding:3px 10px;gap:5px" onclick="castMeteorSpell()"><b>❄️</b><span>苍穹雷罚 (' + b.spellCharge + '/3)</span></button>' +
+  : '<div class="row" style="justify-content:space-between;margin-bottom:6px;gap:5px">' +
+     '<small style="color:#a5f3fc;font-weight:bold">🛡️ 识词 = 全塔齐射 · 连击 ×' + b.combo + '</small>' +
+     '<div class="row" style="gap:5px">' + petBtnHtml +
+     '<button class="troopCard spell ' + (b.spellCharge >= 3 ? 'ready' : '') + '" style="flex-direction:row;min-height:26px;padding:2px 8px;gap:4px" onclick="castMeteorSpell()"><b>❄️</b><span>雷罚 ' + b.spellCharge + '/3</span></button></div>' +
     '</div>'
 
  let q = b.curQ, clue = gateClue(q)
@@ -1904,7 +2132,7 @@ function renderBattleDock(){
     '<div class="critTrack"><u id="critBarFill" style="width:100%"></u></div>' +
     '<div class="wordPromptRow">' +
      '<strong>⚡ ' + gateNames[q.kind || 0] + '：' + esc(q.word) + '</strong>' +
-     '<small>' + (b.combo > 1 ? '🔥 连击 ×' + b.combo + ' · ' : '') + esc(clue ? clue.slice(0, 18) : curExamBook().short) + '</small>' +
+     (b.kind === 'raid' ? petBtnHtml : '<small>' + (b.combo > 1 ? '🔥 连击 ×' + b.combo + ' · ' : '') + esc(clue ? clue.slice(0, 16) : curExamBook().short) + '</small>') +
     '</div>' +
     '<div class="wordChoices">' +
      b.curOrder.map((oi, bi) => '<button class="wAtkBtn" onclick="answerBattleWord(' + oi + ',' + bi + ')">' + esc(q.opts[oi]) + '</button>').join('') +
@@ -1942,12 +2170,38 @@ function finishClashBattle(victory){
  C.elixir = Math.min(clashMaxElixir(), C.elixir + elxGain)
  C.trophies = Math.max(0, C.trophies + cupDelta)
  if(P.store) P.store.rankRp = Math.max(P.store.rankRp || 1000, 900 + C.trophies)
+ if(b.kind === 'raid'){
+  // Mark local revenge completed or record local attack log, plus report to Cloud Server if logged in!
+  if(b.foe.isRevenge && b.foe.revengeLogId){
+   let loc = (C.localDefLogs || []).find(x => x.id === b.foe.revengeLogId)
+   if(loc) loc.revenged = true
+  }
+  C.localAtkLogs = C.localAtkLogs || []
+  if(!b.foe.isCloud || !P.store?.token){
+   C.localAtkLogs.unshift({defenderName: b.foe.rawName || b.foe.name, stars: b.stars, pct: b.pct, gold: goldGain, elx: elxGain, cupDelta, isRevenge: !!b.foe.isRevenge, ts: Math.floor(Date.now()/1000)})
+   if(C.localAtkLogs.length > 15) C.localAtkLogs.length = 15
+  }
+  if(typeof cloudApi === 'function' && P.store?.consent && P.store?.token){
+   cloudApi('POST', '/api/clash/report', {
+    defenderUid: b.foe.uid || '',
+    defenderName: b.foe.rawName || b.foe.name,
+    stars: b.stars,
+    pct: b.pct,
+    gold: goldGain,
+    elx: elxGain,
+    cupDelta,
+    revengeLogId: b.foe.isCloud ? (b.foe.revengeLogId || 0) : 0,
+    attackerTrophies: C.trophies,
+    attackerBuildings: C.buildings.map(x => [x.type, x.lv, x.gx, x.gz])
+   })
+  }
+ }
  let xpGain = typeof grantGrowth === 'function' ? grantGrowth(28 + b.maxCombo * 3, 2) : (P.xp += 30, save(), 30)
  save(); fx('win')
 
  page('debrief', sparkle() +
   '<div class="scroll"><div class="paper report">' +
-   cap('3D 云城争霸 · ' + (b.kind === 'raid' ? '掠夺战报' : '塔防战报')) +
+   cap('3D 云城争霸 · ' + (b.kind === 'raid' ? (b.foe.isRevenge ? '🔥 复仇战报' : '掠夺战报') : '塔防战报')) +
    '<h2>' + esc(title) + '</h2>' +
    '<div class="row" style="justify-content:center;flex-wrap:wrap;gap:6px;margin:10px 0">' +
     pill('🪙 +' + goldGain + ' 金币') +
@@ -1955,10 +2209,10 @@ function finishClashBattle(victory){
     pill('🏆 ' + (cupDelta >= 0 ? '+' + cupDelta : cupDelta) + ' 杯') +
     pill('经验 +' + xpGain) +
    '</div>' +
-   '<p class="note">本局疾速识词最高连击 <b>×' + b.maxCombo + '</b>（共识词 ' + b.logs.length + ' 个）。掠夺的金币与圣水已存入云城宝库，可立即回城背词升级建筑！</p>' +
+   '<p class="note">本局疾速识词最高连击 <b>×' + b.maxCombo + '</b>（共识词 ' + b.logs.length + ' 个）。掠夺的金币与圣水已存入云城宝库，可立即回城背词升级建筑或研发兵种科技！</p>' +
    '<div class="row pair">' +
     btn('🏰 返回 3D 云城升级', 'clashHub()', 'action shine') +
-    btn(b.kind === 'raid' ? '⚔️ 继续搜索对手' : '🛡️ 再战 3D 塔防', b.kind === 'raid' ? 'startRaidScout()' : 'startTowerDefense()', 'soft active') +
+    btn(b.kind === 'raid' ? '⚔️ 继续匹配对手' : '🛡️ 再战 3D 塔防', b.kind === 'raid' ? 'startRaidMatchmaking()' : 'startTowerDefense()', 'soft active') +
    '</div>' +
    (b.logs.length ? cap('本战识词复盘') + b.logs.slice(0, 20).map(v => '<div class="netNote ' + (v.ok ? 'ok' : 'miss') + '">' + noteFor(v.q, v.choice) + '</div>').join('') : '') +
   '</div></div>', clashHub, 'night')
