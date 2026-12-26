@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="skyBlue">#037fb3</color>
+    <style name="Sky" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#037fb3</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:statusBarColor">#037fb3</item>
+        <item name="android:navigationBarColor">#037fb3</item>
+        <item name="android:colorAccent">#ffc758</item>
+    </style>
+</resources>
