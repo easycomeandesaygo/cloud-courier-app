@@ -138,6 +138,9 @@ let clash3D = {
  bldMeshes: new Map(),
  unitMeshes: new Map(),
  fxMeshes: [],
+ popups: [],
+ petMesh: null,
+ petCd: 1.2,
  tileHighlight: null,
  dropFlagMesh: null,
  clouds: [],
@@ -296,9 +299,101 @@ function buildClashScene(buildingsList){
   scene.add(cg); clash3D.clouds.push(cg)
  }
 
- // Populate all 3D Buildings
+ // Populate all 3D Buildings & 3D Spirit Pet Guardian!
+ clash3D.popups = []
  for(let b of buildingsList) addOrRefreshBuildingMesh(b)
+ clash3D.petMesh = create3DSpiritPetModel()
+ if(clash3D.petMesh) scene.add(clash3D.petMesh)
  refreshSelectionRing()
+}
+
+function create3DSpiritPetModel(){
+ if(!window.THREE) return null
+ let stg = typeof petForm === 'function' ? petForm().stage : 0
+ let cols = [0xf8fafc, 0x38bdf8, 0xf59e0b, 0x0ea5e9, 0xfacc15]
+ let col = cols[clamp(stg, 0, 4)]
+ let g = new THREE.Group()
+ let core = new THREE.Mesh(new THREE.SphereGeometry(0.22 + stg * 0.02, 12, 10), mat3(col, 0.25, 0.2, {emissive: col, emissiveIntensity: 0.28}))
+ g.add(core)
+ let crown = new THREE.Mesh(new THREE.OctahedronGeometry(0.11), mat3(0xfef08a, 0.15, 0.4))
+ crown.position.y = 0.28; g.add(crown)
+ let wMat = mat3(stg >= 4 ? 0xfde047 : 0xe0f2fe, 0.25, 0.1, {side: THREE.DoubleSide})
+ let wL = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.035, 0.2), wMat); wL.position.set(-0.24, 0.05, 0); g.add(wL)
+ let wR = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.035, 0.2), wMat); wR.position.set(0.24, 0.05, 0); g.add(wR)
+ g.userData = {wingL: wL, wingR: wR, stage: stg}
+ g.position.set(0.7, 2.05, 0.7)
+ return g
+}
+
+function spawnClashPopup(wx, wy, wz, txt, cls = 'dmg'){
+ clash3D.popups.push({wx, wy, wz, txt, cls, life: 0.9, maxLife: 0.9})
+ if(clash3D.popups.length > 18) clash3D.popups.shift()
+}
+
+function projectToOverlay(wx, wy, wz, w, h){
+ if(clash3D.webglOk && clash3D.camera && window.THREE){
+  let v = new THREE.Vector3(wx, wy, wz).project(clash3D.camera)
+  if(v.z > 1) return null
+  return [(v.x * 0.5 + 0.5) * w, (-v.y * 0.5 + 0.5) * h]
+ }
+ return null
+}
+
+function updateClashOverlay(dt){
+ let ov = $('#clashOverlay'), cv = clash3D.cv
+ if(!ov || !cv) return
+ let w = cv.clientWidth || 360, h = cv.clientHeight || 800
+ let html = ''
+
+ if(clash3D.mode === 'village'){
+  let C = ensureClash(), yInfo = pendingMineYield()
+  let readyG = yInfo.gold >= 10, readyE = yInfo.elx >= 10
+  for(let b of C.buildings){
+   let showSel = b.id === clash3D.selectedId, isHall = b.type === 'hall'
+   let isReadyMine = (b.type === 'mine' && readyG) || (b.type === 'elixir' && readyE)
+   if(!showSel && !isHall && !isReadyMine) continue
+   let wp = gridToWorld(b.gx, b.gz), pt = projectToOverlay(wp.x, isHall ? 1.45 : 1.05, wp.z, w, h)
+   if(!pt) continue
+   html += '<div class="cBldTag" style="left:' + pt[0].toFixed(1) + 'px;top:' + pt[1].toFixed(1) + 'px">' +
+    (isReadyMine ? '<span class="harvestBub" onclick="collectClashMines()">' + (b.type === 'mine' ? '🪙 收金' : '💜 收圣水') + '</span>' : '') +
+    ((showSel || isHall) ? '<span>' + CLASH_BLD[b.type].icon + ' ' + CLASH_BLD[b.type].name + ' Lv.' + b.lv + '</span>' : '') +
+   '</div>'
+  }
+ } else if(clash3D.battle){
+  let b = clash3D.battle
+  for(let tb of b.buildings){
+   if(tb.dead) continue
+   let isHall = tb.type === 'hall', hurt = tb.hp < tb.maxHp
+   if(!isHall && !hurt) continue
+   let wp = gridToWorld(tb.gx, tb.gz), pt = projectToOverlay(wp.x, isHall ? 1.5 : 1.05, wp.z, w, h)
+   if(!pt) continue
+   let pct = clamp(Math.round((tb.hp / tb.maxHp) * 100), 0, 100)
+   let barCls = pct < 30 ? 'low' : pct < 65 ? 'mid' : ''
+   html += '<div class="cBldTag" style="left:' + pt[0].toFixed(1) + 'px;top:' + pt[1].toFixed(1) + 'px">' +
+    (isHall ? '<span>🏰 主堡 Lv.' + tb.lv + '</span>' : '') +
+    '<div class="cHpTrack"><u class="' + barCls + '" style="width:' + pct + '%"></u></div></div>'
+  }
+  for(let u of b.units){
+   if(u.dead || (!u.boss && !u.elite && u.hp >= u.maxHp)) continue
+   let pt = projectToOverlay(u.wx, u.fly ? 2.15 : 1.05, u.wz, w, h)
+   if(!pt) continue
+   let pct = clamp(Math.round((u.hp / u.maxHp) * 100), 0, 100)
+   html += '<div class="cBldTag" style="left:' + pt[0].toFixed(1) + 'px;top:' + pt[1].toFixed(1) + 'px">' +
+    (u.boss ? '<span>👹 首领战舰</span>' : '') +
+    '<div class="cHpTrack" style="width:32px"><u class="' + (pct < 35 ? 'low' : '') + '" style="width:' + pct + '%"></u></div></div>'
+  }
+ }
+
+ for(let i = clash3D.popups.length - 1; i >= 0; i--){
+  let p = clash3D.popups[i]
+  p.life -= dt; p.wy += dt * 0.95
+  if(p.life <= 0){ clash3D.popups.splice(i, 1); continue }
+  let pt = projectToOverlay(p.wx, p.wy, p.wz, w, h)
+  if(!pt) continue
+  let op = clamp(p.life / 0.35, 0, 1).toFixed(2)
+  html += '<div class="cFloatNum ' + p.cls + '" style="left:' + pt[0].toFixed(1) + 'px;top:' + pt[1].toFixed(1) + 'px;opacity:' + op + '">' + esc(p.txt) + '</div>'
+ }
+ ov.innerHTML = html
 }
 
 function create3DBuildingModel(b){
@@ -730,11 +825,29 @@ function startClashLoop(){
      clash3D.fxMeshes.splice(i, 1)
     }
    }
+   // Animate 3D Spirit Pet Hero companion!
+   if(clash3D.petMesh){
+    let pm = clash3D.petMesh, flap = Math.sin(clash3D.t * 11) * 0.38
+    pm.userData.wingL.rotation.z = flap; pm.userData.wingR.rotation.z = -flap
+    if(clash3D.mode === 'raid' && clash3D.battle){
+     let lead = clash3D.battle.units[0]
+     let tx = lead ? lead.wx - 0.45 : gridToWorld(clash3D.battle.dropGx, clash3D.battle.dropGz).x
+     let tz = lead ? lead.wz - 0.45 : gridToWorld(clash3D.battle.dropGx, clash3D.battle.dropGz).z
+     pm.position.x = mix(pm.position.x, tx, dt * 3.5)
+     pm.position.z = mix(pm.position.z, tz, dt * 3.5)
+     pm.position.y = 2.05 + Math.sin(clash3D.t * 3.5) * 0.14
+    } else {
+     let ang = clash3D.t * 0.85
+     pm.position.set(Math.cos(ang) * 1.35, 2.05 + Math.sin(clash3D.t * 3.4) * 0.12, Math.sin(ang) * 1.35)
+     pm.rotation.y = -ang
+    }
+   }
    updateClashCamera()
    clash3D.renderer.render(clash3D.scene, clash3D.camera)
   } else {
    renderClashFallback2D()
   }
+  updateClashOverlay(dt)
   clash3D.animId = requestAnimationFrame(tick)
  }
  clash3D.animId = requestAnimationFrame(tick)
@@ -764,10 +877,11 @@ function clashHub(){
 
  page('clash',
   '<div id="clashStage">' +
+   '<div id="clashOverlay"></div>' +
    '<div class="clashTop"><div class="clashTopRow">' +
     circ('back', 'clashBack()', '返回') +
     '<div class="clashResBar" id="clashResBar"></div>' +
-    btn('📚 ' + esc(curExamBook().short) + ' ▾', "examModal('clashHub()')", 'pill examPill', 'style="min-height:30px;padding:3px 9px;font-size:12px"') +
+    '<span id="clashExamSlot">' + btn('📚 ' + esc(curExamBook().short) + ' ▾', "examModal('clashHub()')", 'pill examPill', 'style="min-height:30px;padding:3px 9px;font-size:12px"') + '</span>' +
    '</div><div id="clashModeBanner" class="clashBanner"></div></div>' +
    '<div class="cCamTools">' +
     '<button class="cCamBtn" onclick="clashZoom(-2.0)" aria-label="放大">＋</button>' +
@@ -801,6 +915,8 @@ function refreshClashResHud(){
 function renderVillageDock(){
  let C = ensureClash(), banner = $('#clashModeBanner'), dock = $('#clashDock')
  if(!banner || !dock || clash3D.mode !== 'village') return
+ let exSlot = $('#clashExamSlot')
+ if(exSlot) exSlot.innerHTML = btn('📚 ' + esc(curExamBook().short) + ' ▾', "examModal('clashHub()')", 'pill examPill', 'style="min-height:30px;padding:3px 9px;font-size:12px"')
  let yieldInfo = pendingMineYield()
  let hasYield = yieldInfo.gold >= 8 || yieldInfo.elx >= 8
 
@@ -1539,13 +1655,16 @@ function fireDefenseOvercharge(isCrit){
 
 function damageClashBuilding(bld, dmg){
  let b = clash3D.battle; if(!b || bld.dead) return
- let prevHp = bld.hp
+ let prevHp = bld.hp, wp = gridToWorld(bld.gx, bld.gz)
  bld.hp = Math.max(0, bld.hp - dmg)
+ spawnClashPopup(wp.x + (Math.random()-.5)*0.3, 1.1, wp.z, '-' + dmg, 'dmg')
  // Raid resource looting proportional to HP dealt on resource/core buildings!
  if(b.kind === 'raid' && ['hall','mine','vault','elixir'].includes(bld.type)){
-  let share = (prevHp - bld.hp) / bld.maxHp
+  let share = (prevHp - bld.hp) / bld.maxHp, gBefore = b.stolenGold, eBefore = b.stolenElx
   if(['hall','mine','vault'].includes(bld.type)) b.stolenGold = Math.min(b.foe.lootGold, b.stolenGold + Math.ceil(b.foe.lootGold * 0.24 * share))
   if(['hall','elixir','vault'].includes(bld.type)) b.stolenElx = Math.min(b.foe.lootElx, b.stolenElx + Math.ceil(b.foe.lootElx * 0.24 * share))
+  if(b.stolenGold > gBefore) spawnClashPopup(wp.x - 0.2, 1.45, wp.z, '+' + (b.stolenGold - gBefore) + '🪙', 'gold')
+  else if(b.stolenElx > eBefore) spawnClashPopup(wp.x + 0.2, 1.45, wp.z, '+' + (b.stolenElx - eBefore) + '💜', 'elx')
  }
  if(bld.hp <= 0){
   bld.dead = true
@@ -1619,6 +1738,29 @@ function stepClashBattle(dt){
  if(b.kind === 'defend' && b.waveQueue.length){
   while(b.waveQueue.length && b.waveQueue[0].delay <= b.elapsed){
    spawnEnemyRaider(b.waveQueue.shift())
+  }
+ }
+
+ // 0. 3D Spirit Pet Companion auto-assist bolt every 2.1s!
+ clash3D.petCd = (clash3D.petCd || 1.5) - dt
+ if(clash3D.petCd <= 0 && clash3D.petMesh){
+  clash3D.petCd = 2.1
+  let stg = typeof petForm === 'function' ? petForm().stage : 0
+  let pDmg = 34 + stg * 16, pp = clash3D.petMesh.position
+  if(b.kind === 'raid'){
+   let aliveB = b.buildings.filter(x => !x.dead && x.type !== 'wall')
+   if(aliveB.length){
+    let t = aliveB[0], tp = gridToWorld(t.gx, t.gz)
+    spawn3DFx('beam', pp.x, pp.y, pp.z, 0xfde047, tp.x, 0.7, tp.z)
+    damageClashBuilding(t, pDmg)
+   }
+  } else {
+   let foes = b.units.filter(u => u.enemy && !u.dead)
+   if(foes.length){
+    let t = foes[0]
+    spawn3DFx('beam', pp.x, pp.y, pp.z, 0xfde047, t.wx, t.fly ? 1.6 : 0.4, t.wz)
+    damageClashUnit(t, pDmg)
+   }
   }
  }
 
@@ -1733,6 +1875,8 @@ function settleClashEarly(){
 function renderBattleDock(){
  let b = clash3D.battle, banner = $('#clashModeBanner'), dock = $('#clashDock')
  if(!b || !banner || !dock) return
+ let exSlot = $('#clashExamSlot')
+ if(exSlot) exSlot.innerHTML = '<span class="cRes">📚 ' + esc(curExamBook().short) + '</span>'
  banner.innerHTML = '<span id="clashLiveStats">准备战斗…</span> ' +
   btn(b.kind === 'raid' ? '结算撤军' : '结束守城', 'settleClashEarly()', 'small', 'style="min-height:24px;padding:2px 9px;font-size:11.5px;margin-left:6px"')
 

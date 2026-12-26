@@ -144,7 +144,7 @@ function startBalloonGame(lv,exp,source){
   // Bonus golden star balloon on wave 1, 3, 5
   if(g.at%2===1)g.balloons.push({bonus:true,x:w*.5,baseX:w*.5,y:h*.60,r:25,phase:1.2,col:['#fff07c','#d9820b'],alive:true})
   let clueHtml=target.idx!=null?
-   '<i>['+esc(target.topic)+'] '+esc((typeof POS_NAMES!=='undefined'?POS_NAMES[target.pos]:'')||'')+(target.ph?' · '+esc(target.ph):'')+(target.cn&&target.cn!==target.zh?' · '+esc(target.cn):'')+'</i>':
+   '<i>['+esc(target.topic)+'] '+esc((typeof POS_NAMES!=='undefined'?POS_NAMES[target.pos]:'')||'')+' · 首字母 '+esc(target.en[0].toUpperCase())+'…（共 '+target.en.length+' 字母）</i>':
    '<i>搭配：'+esc(target.phrase.replace(new RegExp('\\b'+target.en+'\\b','i'),'___'))+'（'+esc(target.cn)+'）</i>'
   $('#arcTarget').innerHTML='<small>第 '+(g.at+1)+' / '+g.total+' 波 · 瞄准点击发射礼花弹</small>'+
    '<strong>🎯 击落：「'+esc(target.zh)+'」</strong>'+
@@ -152,7 +152,7 @@ function startBalloonGame(lv,exp,source){
    '<div class="arcTools">'+btn(ic('sound',14)+' 听发音','balloonSay()','small')+(df>0?btn(ic('bulb',14)+' 排除气球','balloonHint()','hintBtn'):'')+'</div>'
   updateHud()
  }
- window.balloonSay=()=>{if(arcGame?.q&&canHear())speakWords(arcGame.q.en,0.92,'arc');else notice('首字母提示：'+arcGame?.q?.en[0]?.toUpperCase()+'…')}
+ window.balloonSay=()=>{if(arcGame?.q&&canHear())speakWords(arcGame.q.en,0.92,'arcManual');else notice('首字母提示：'+arcGame?.q?.en[0]?.toUpperCase()+'…')}
  window.balloonHint=()=>{
   if(!arcGame||arcGame.waiting)return
   let wrong=arcGame.balloons.find(b=>b.alive&&!b.ok&&!b.bonus)

@@ -149,8 +149,8 @@ function tilePage(){
  m.order=shuffle(m.tiles.map((a,i)=>i));m.selected=[];m.done=false;m.hints=df===0?2:1
  if(m.order.map(i=>m.tiles[i]).join('|')===m.tiles.join('|'))m.order.reverse()
  if(df===0||m.exp&&hasItem(4))m.selected=[0]
- let clue=spell?q.phrase.replace(new RegExp('\\b'+q.en+'\\b'),'_____'):q.zh
- let spellDef=spell?(q.cn&&q.cn!==q.zh?esc(q.cn)+'（'+esc(q.zh)+'）':esc(q.zh)):''
+ let clue=spell?(q.idx!=null?('_____  '+(q.ph||'['+q.en.length+' 字母]')):q.phrase.replace(new RegExp('\\b'+q.en+'\\b'),'_____')):q.zh
+ let spellDef=spell?(q.idx!=null?esc(q.cn||q.zh):(q.cn&&q.cn!==q.zh?esc(q.cn)+'（'+esc(q.zh)+'）':esc(q.zh))):''
  page('tilePage',miniBar()+'<div class="scroll"><div class="paper tiles '+(spell?'letters':'clauses')+'">'+
  '<div class="row"><label>'+(spell?q.topic+' · 拼写挑战':'按中文还原目标句')+'</label><small>'+pad(m.at+1)+' / '+pad(m.list.length)+'</small></div>'+
  '<h3>'+esc(clue)+'</h3>'+

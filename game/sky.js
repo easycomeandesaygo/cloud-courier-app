@@ -127,7 +127,9 @@ function home(){
  '<button class="cadpaBadge" onclick="cadpaModal()">12+<small>适龄提示</small></button>'+
  '<button class="acctBadge" onclick="'+(logged?'accountCenter()':'loginModal()')+'"><i class="dot '+(logged?'':'off')+'"></i>'+(logged?pLbl+' · #'+esc(st.uid):'微信 / QQ 登录')+'</button>'+
  '<div class="logo"><small>✦ &nbsp; SKY COURIER 9.0 &nbsp; ✦</small><h1><span>云海</span><span>信使</span></h1><div><b></b> '+esc(eb.sub)+' <b></b></div></div>'+
- homeChallenges()+'<div class="launch"><div class="row" style="gap:5px;flex-wrap:wrap;justify-content:center">'+pill(ic('flag',14)+'航线 '+pad(n))+btn('📚 '+esc(eb.pill)+' ▾','examModal()','pill examPill')+btn(ic('shield',14)+diffNames[df]+'难度','diffModal()','pill diffPill dLv'+df)+'</div>'+
+ homeChallenges()+'<div class="launch">'+
+ (!P.examChosen&&typeof examModal==='function'?btn('🎯 备战四级、六级还是雅思？点此选定专属词书 ▸','examModal()','firstExamTip'):'')+
+ '<div class="row" style="gap:5px;flex-wrap:wrap;justify-content:center">'+pill(ic('flag',14)+'航线 '+pad(n))+btn('📚 '+esc(eb.pill)+' ▾','examModal()','pill examPill')+btn(ic('shield',14)+diffNames[df]+'难度','diffModal()','pill diffPill dLv'+df)+'</div>'+
  btn(ic('plane',26)+(P.stars[lastStage]?'再战终章':n===1?'开始飞行':'继续飞行')+ic('next',18),'brief('+n+')','action shine')+'</div>'+
  '<nav>'+[['map','航线','world()'],['learn','训练营','training()'],['team','联机','multiplayer()'],['review','错题本','review()'],['hangar','机库','hangar()']].map(([i,t,g])=>btn('<span>'+ic(i,26)+(i==='review'&&d?'<em>'+d+'</em>':'')+'</span>'+t,g,'nav')).join('')+'</nav>'+
  '<div class="healthFooter">抵制不良游戏，拒绝盗版游戏。注意自我保护，谨防受骗上当。适度游戏益脑，沉迷游戏伤身。合理安排时间，享受健康生活。</div>',leave,'cover')
@@ -157,7 +159,7 @@ function settings(){
  '<p class="note">涵盖大学英语四级（3,815词）、六级（5,371词）与雅思（4,974+词）共 7,539 个考试大纲词汇，随时可自由切换。</p>'+
  '<div class="row pair">'+btn('玩法说明','guide()','soft')+btn('本地备份码','backupModal()','soft')+'</div>'+
  '<div class="row pair">'+btn('隐私政策',"legalDocModal('privacy')",'soft','style="font-size:12.5px;min-height:36px"')+btn('适龄提示 12+','cadpaModal()','soft','style="font-size:12.5px;min-height:36px"')+'</div>'+
- '<small class="muted">云海信使 9.0.0 · 3D云城争霸 · 四六级·雅思全词库版</small>')
+ '<small class="muted">云海信使 9.1.0 · 3D云城争霸精修版 · 四六级·雅思全词库</small>')
 }
 function option(k){P[k]=!(P[k]!==false&&P[k]);save();audioPower();settings()}
 function backupModal(){
@@ -176,7 +178,7 @@ function importSave(){
  try{
   let parsed=JSON.parse(decodeURIComponent(escape(atob(val))))
   if(!parsed||typeof parsed!=='object'||typeof parsed.money!=='number'||!parsed.stars)throw Error('bad')
-  P={...init,...parsed};if(P.saga)Object.assign(saga,P.saga);if(P.school)Object.assign(academyState,P.school);if(typeof ensureNurture==='function')ensureNurture()
+  P={...init,...parsed};if(P.saga)Object.assign(saga,P.saga);if(P.school)Object.assign(academyState,P.school);if(typeof ensureNurture==='function')ensureNurture();if(typeof ensureClash==='function')ensureClash()
   save();fx('win');closePop();home();notice('存档已成功恢复！')
  }catch(e){notice('备份码格式无效，未改动当前存档')}
 }
@@ -209,13 +211,19 @@ function stats(){
  let titles=['见习信使','云端邮差','空港领航员','王牌信使','苍穹传奇']
  let radarHtml=typeof buildRadarSVG==='function'?buildRadarSVG():''
  let pf=typeof petForm==='function'?petForm():null,bLv=typeof bondLevel==='function'?bondLevel():1,nick=P.nurture?.name||titles[Math.min(4,Math.floor(rank()/5))]
+ let eb=typeof curExamBook==='function'?curExamBook():null,ek=typeof curExamKey==='function'?curExamKey():'all'
+ let eTotal=eb?(examCounts[ek]+(ek==='ielts'?GLOSS.length:0)):0,eDone=eb&&typeof examMasteredCount==='function'?examMasteredCount(ek):0
+ let cl=typeof ensureClash==='function'?ensureClash():null
  modal('<div class="row"><h2>飞行与养成日志</h2>'+circ('close','closePop()','关闭')+'</div>'+
  '<div class="briefrow">'+(pf?'<img src="'+pf.img+'">':avatar)+'<div><h3>Lv.'+rank()+'　'+esc(nick)+'</h3>再得 '+(100-P.xp%100)+' 经验升级'+(pf?' · 灵宠【'+pf.name+'】 · 共修 Lv.'+bLv:'')+'</div></div>'+
- '<div class="target">今日已答 '+(P.days[day()]||0)+' 题　·　游乐场 '+(P.arcPlays||0)+' 局</div>'+
+ '<div class="target">今日已答 '+(P.days[day()]||0)+' 题'+(eb?' · '+eb.pill+'掌握 '+eDone+'/'+eTotal:'')+(cl?' · 🏰主堡Lv.'+clashHallLv()+' (🏆'+cl.trophies+')':'')+'</div>'+
  radarHtml+
- Object.keys(banks).map(t=>{let a=Object.entries(P.log).filter(([id])=>id[0]===t),count=a.reduce((s,[k,v])=>s+v.n,0),ok=a.reduce((s,[k,v])=>s+v.right,0)
- return '<div class="line">'+labels[t]+'<small>已练 '+a.length+' / '+banks[t].length+' 题</small><b>'+(count?Math.round(ok/count*100)+'%':'—')+'</b></div>'}).join('')+
- '<div class="row pair">'+btn('云岛养成屋','closePop();havenHub(0)','soft active')+btn('结伴共修升级','closePop();havenHub(1)','soft')+'</div>')
+ Object.keys(banks).map(t=>{
+  let a=Object.entries(P.log).filter(([id])=>id[0]===t),count=a.reduce((s,[,v])=>s+v.n,0),ok=a.reduce((s,[,v])=>s+v.right,0)
+  let denom=(eb&&(t==='v'||t==='f'))?Math.max(a.length,eTotal):Math.max(a.length,banks[t].length)
+  return '<div class="line">'+labels[t]+'<small>已练 '+a.length+' / '+denom+' '+(t==='v'||t==='f'?'词':'题')+'</small><b>'+(count?Math.round(ok/count*100)+'%':'—')+'</b></div>'
+ }).join('')+
+ '<div class="row pair">'+btn('🏰 3D云城争霸','closePop();clashHub()','soft active')+btn('🐾 云岛养成屋','closePop();havenHub(0)','soft')+'</div>')
 }
 function hangar(){
  let pk=planePerks[P.skin]||planePerks[0]

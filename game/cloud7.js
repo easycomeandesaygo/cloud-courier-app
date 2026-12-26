@@ -485,7 +485,7 @@ async function cloudSyncSave(action = 'sync', silent = false){
   P = {...init, ...res.save, store:keepStore}
   if(P.saga) Object.assign(saga, P.saga)
   if(P.school) Object.assign(academyState, P.school)
-  ensureNurture(); save(); fx('win')
+  ensureNurture(); if(typeof ensureClash==='function')ensureClash(); save(); fx('win')
   if(current === 'home') home(); else accountCenter()
   if(!silent) notice('☁️ 已从云端恢复最新存档（Lv.'+rank()+'）！')
   return

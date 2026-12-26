@@ -73,11 +73,25 @@
 .trialWordHero .ph{color:#bfeaff;font-size:13.5px}
 
 /* Home Screen 5-Icon Entry Grid & 3D Clash Highlight */
-.goals.goals5{grid-template-columns:repeat(5,1fr);gap:5px}
-.goals.goals5 button{padding:7px 2px;font-size:11.5px}
+.goals.goals5{grid-template-columns:repeat(5,1fr);gap:4px}
+.goals.goals5 button{padding:7px 1px;font-size:11px;white-space:nowrap;letter-spacing:-.2px}
 .goClash{background:linear-gradient(145deg,#ff9a1f,#d9480f)!important;color:#fff9e6!important;border-color:#ffe49c!important;box-shadow:0 4px 0 #8f2d06,0 8px 16px #06182c66!important}
 .goClash b{color:#fff9e6!important}
+.firstExamTip{width:100%;min-height:32px;padding:4px 10px;margin-bottom:6px;border-radius:99px;background:linear-gradient(90deg,#0f4c81,#0d7490);color:#fff8d6;border:1.5px solid #fde047cc;font:bold 11.8px system-ui;box-shadow:0 3px 10px #04152866}
 
-/* Floating Combat Callout */
-.clashCall{position:absolute;left:50%;top:118px;transform:translateX(-50%);z-index:10;background:#08233fe8;color:#ffe680;border:1.5px solid #fde047aa;border-radius:99px;padding:4px 14px;font:bold 12.5px system-ui;pointer-events:none;opacity:0;transition:opacity .2s}
+/* Floating Combat Callout & 3D Projected Battlefield Overlay */
+.clashCall{position:absolute;left:50%;top:152px;transform:translateX(-50%);z-index:10;background:#08233fe8;color:#ffe680;border:1.5px solid #fde047aa;border-radius:99px;padding:4px 13px;font:bold 12px system-ui;pointer-events:none;opacity:0;transition:opacity .2s;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
 .clashCall.on{opacity:1}
+#clashOverlay{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+.cBldTag{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none}
+.cBldTag span{background:#071f39cc;color:#fff8dc;border:1px solid #9beeff66;border-radius:99px;padding:1px 6px;font:bold 10px/1.25 system-ui;white-space:nowrap}
+.cBldTag .harvestBub{pointer-events:auto;cursor:pointer;background:linear-gradient(180deg,#fef08a,#f59e0b);color:#5c2804;border:1.5px solid #fff;font-size:11px;padding:2px 7px;box-shadow:0 3px 8px #0006;animation:bobHarvest 1.1s infinite ease-in-out}
+@keyframes bobHarvest{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.cHpTrack{width:42px;height:5px;background:#09192bcc;border:1px solid #ffffff66;border-radius:99px;overflow:hidden}
+.cHpTrack u{display:block;height:100%;background:#4ade80}
+.cHpTrack u.mid{background:#facc15}
+.cHpTrack u.low{background:#fb7185}
+.cFloatNum{position:absolute;transform:translate(-50%,-50%);font:900 12.5px/1 system-ui;text-shadow:0 2px 4px #000c;white-space:nowrap;pointer-events:none}
+.cFloatNum.dmg{color:#fef08a}
+.cFloatNum.gold{color:#fde047;font-size:13.5px}
+.cFloatNum.elx{color:#f5d0fe;font-size:13.5px}

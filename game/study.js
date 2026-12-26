@@ -93,10 +93,18 @@ function quizHint(){
  let wrongs=$$('.opt').filter(e=>!e.disabled&&Number(e.dataset.k)!==q.a)
  if(wrongs.length){let pick=shuffle(wrongs)[0];pick.disabled=true;pick.classList.add('dismissOpt')}
  // Build safe clue without leaking answer string
- let clue=q.why||''
- for(let op of q.opts){if(op&&op.length>1)clue=clue.replace(new RegExp(op.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),'【…】')}
- let firstSent=clue.split(/[。！？]/)[0]||'留意题干关键词与同义替换'
- if(q.id[0]==='d'&&$('#answer'))firstSent+='（首字母提示：'+ans[0].toUpperCase()+'…，共 '+ans.length+' 字符）'
+ let firstSent=''
+ if(q.vIdx!=null&&typeof VOCAB8!=='undefined'&&VOCAB8[q.vIdx]){
+  let w=VOCAB8[q.vIdx],pName=(typeof POS_NAMES!=='undefined'&&POS_NAMES[w.pos])||'核心词'
+  firstSent=/^[a-zA-Z]/.test(ans)
+   ?('目标词汇为【'+pName+'】，首字母 '+w.en[0].toUpperCase()+'…（共 '+w.en.length+' 个字母）'+(w.ph?'，音标 '+w.ph:''))
+   :('该词属于【'+w.topic+' · '+pName+'】'+(w.ph?'，读音 '+w.ph:'')+'，请结合词根词缀辨析')
+ }else{
+  let clue=q.why||''
+  for(let op of q.opts){if(op&&op.length>1)clue=clue.replace(new RegExp(op.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),'【…】')}
+  firstSent=clue.split(/[。！？]/)[0]||'留意题干关键词与同义替换'
+  if(q.id[0]==='d'&&$('#answer'))firstSent+='（首字母提示：'+ans[0].toUpperCase()+'…，共 '+ans.length+' 字符）'
+ }
  $('#hintBox').innerHTML='<div class="hintTip">'+ic('bulb',15)+' <b>破题线索：</b>'+esc(firstSent)+'。'+(wrongs.length?'（已排除 1 个干扰项）':'')+'</div>'
 }
 function missingVoice(){
@@ -107,10 +115,11 @@ function missingVoice(){
 }
 window.speechEvent=state=>{
  if(!speech)return
+ let tag=speech
  if(['error','missing'].includes(state)){
-  if(speech==='question')missingVoice()
-  else if(speech==='tele'&&typeof teleFallback==='function')teleFallback()
-  else notice('无法朗读，请检查系统离线英语语音包')
+  if(tag==='question')missingVoice()
+  else if(tag==='tele'&&typeof teleFallback==='function')teleFallback()
+  else if(!['clash','arc'].includes(tag))notice('无法朗读，请检查系统离线英语语音包')
  }
  if(state!=='start'){speech=null;if($('#playLabel'))$('#playLabel').textContent='重新播放';if($('#sampleSay'))$('#sampleSay').textContent='朗读示范'}
 }
