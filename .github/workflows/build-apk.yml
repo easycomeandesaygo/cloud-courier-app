@@ -48,8 +48,8 @@ jobs:
         if: env.KEYSTORE_BASE64 != ''
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v9.1.0
-          name: 《云海信使》v9.1.0 3D云城争霸精修版 · 四六级雅思全词库
+          tag_name: v10.0.0
+          name: 《云海信使》v10.0.0 终极完全体 · 全服3D云城与四六级雅思全科版
           files: |
             android/dist/云海信使.apk
             android/dist/CloudCourier-latest.apk
