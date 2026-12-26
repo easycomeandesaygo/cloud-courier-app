@@ -1,0 +1,9 @@
+android/bin/
+android/keys/
+android/dist/
+android/dual/
+android/emulator/
+*.p12
+*.keystore
+*.dpapi
+.DS_Store
