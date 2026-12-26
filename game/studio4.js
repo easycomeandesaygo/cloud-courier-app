@@ -34,9 +34,10 @@ function buildRadarSVG(){
 
 // 2. IELTS Academic Mock Exam Cabin (全真模考舱)
 const mockConfigs=[
- {id:'std',name:'全科标准快测',mins:15,desc:'20 题 · 听力 5 + 同篇阅读 4 + 学术词汇 6 + 写作语法 5'},
+ {id:'vocab',name:'当前词书 25 词大纲摸底考',mins:10,desc:'25 题 · 专测当前所选考试词书（四级 / 六级 / 雅思）分级词汇掌握度'},
+ {id:'std',name:'全科标准快测',mins:15,desc:'20 题 · 听力 5 + 同篇阅读 4 + 当前词书词汇 6 + 写作语法 5'},
  {id:'read',name:'学术阅读模考',mins:20,desc:'12 题 · 进阶 / 挑战 / 精英三篇完整学术阅读'},
- {id:'lang',name:'听力与语用模考',mins:15,desc:'18 题 · 听力 6 + 学术词汇 6 + 写作纠错 6'}
+ {id:'lang',name:'听力与语用模考',mins:15,desc:'18 题 · 听力 6 + 当前词书词汇 6 + 写作纠错 6'}
 ]
 function ratioToBand(r){
  if(r>=.94)return '8.5–9.0'
@@ -49,21 +50,37 @@ function ratioToBand(r){
  if(r>=.33)return '5.0'
  return '4.5'
 }
+function ratioToExamScore(r){
+ let k=typeof curExamKey==='function'?curExamKey():'ielts'
+ let band='Band '+ratioToBand(r)
+ if(k==='cet4'||k==='cet6'||k==='cet6plus'){
+  let cet=Math.round(290+r*395)
+  return (k==='cet4'?'四级参考 ':'六级参考 ')+cet+' 分（'+band+'）'
+ }
+ return band
+}
 function mockHub(){
  clearInterval(timer);silence();mockSession=null
  let hist=P.mocks||[],bestBand=hist.length?hist.reduce((m,x)=>x.pct>(m?.pct??-1)?x:m,null):null
+ let eb=typeof curExamBook==='function'?curExamBook():{pill:'全词库'}
  page('mockHub',bar('全真模考舱','training()',pill(ic('star',16)+sealCount(),'gold'))+
- '<div class="scroll"><section class="paper flightpaper"><div class="mockHero"><span>IELTS ACADEMIC · 模考与诊断</span></div>'+
- '<div class="row"><h2>能力雷达与考场</h2>'+(bestBand?pill('最佳参考 '+bestBand.band,'gold'):'')+'</div>'+
- '<p class="note">还原机考倒计时、题号自由跳转与交卷复盘。客观题正确率自动换算雅思参考分值区间，首次完成各套模考及达成 7.0+ 均可获赠星章！</p>'+
+ '<div class="scroll">'+
+ (typeof examBannerHtml==='function'?examBannerHtml('mockHub()'):'')+
+ '<section class="paper flightpaper"><div class="mockHero"><span>EXAM SIMULATOR · '+esc(eb.pill)+'模考与诊断</span></div>'+
+ '<div class="row"><h2>能力雷达与考场</h2>'+(bestBand?pill('最佳 '+bestBand.band,'gold'):'')+'</div>'+
+ '<p class="note">还原机考倒计时、题号自由跳转与交卷复盘。词汇题实时抽取当前所选词书，正确率自动换算四六级 / 雅思参考分值，首次完成各套模考及达标均可获赠星章！</p>'+
  buildRadarSVG()+
  cap('选择模考卷')+
- mockConfigs.map((cfg,i)=>menuEntry(i===0?'radar':i===1?'book':'ear',cfg.name,cfg.mins+' 分钟 · '+cfg.desc,"mockStart('"+cfg.id+"')",[4,2,1][i])).join('')+
- (hist.length?cap('最近模考记录')+hist.slice(-5).reverse().map(h=>'<div class="line"><span><b>'+esc(h.name)+'</b><small style="display:block">'+esc(h.date)+' · 答对 '+h.score+'/'+h.total+'</small></span>'+pill('Band '+h.band)+'</div>').join(''):'')+
+ mockConfigs.map((cfg,i)=>menuEntry(['card','radar','book','ear'][i]||'radar',cfg.name,cfg.mins+' 分钟 · '+cfg.desc,"mockStart('"+cfg.id+"')",[0,4,2,1][i])).join('')+
+ (hist.length?cap('最近模考记录')+hist.slice(-5).reverse().map(h=>'<div class="line"><span><b>'+esc(h.name)+'</b><small style="display:block">'+esc(h.date)+' · 答对 '+h.score+'/'+h.total+'</small></span>'+pill(h.band)+'</div>').join(''):'')+
  '</section></div>',training,'m23')
 }
 function buildMockPaper(kind){
- let hear=canHear()
+ let hear=canHear(),vPick=(lv,n,skip=[])=>(typeof pickExamVocabQuizzes==='function'?pickExamVocabQuizzes(curExamKey(),lv,n,skip):shuffleDue(WORD,lv,n,skip))
+ if(kind==='vocab'){
+  let p1=vPick(1,8),p2=vPick(2,9,p1),p3=vPick(3,8,[...p1,...p2])
+  return [...p1,...p2,...p3]
+ }
  let groups=new Map()
  for(let q of READ){if(!groups.has(q.text))groups.set(q.text,[]);groups.get(q.text).push(q)}
  let fourPass=[...groups.values()].filter(g=>g.length>=4)
@@ -73,16 +90,16 @@ function buildMockPaper(kind){
  }
  if(kind==='lang'){
   let lPart=hear?shuffleDue(RADIO,0,6):shuffleDue(READ,2,6)
-  let vPart=[...shuffleDue(WORD,1,2),...shuffleDue(WORD,2,2),...shuffleDue(WORD,3,2)]
+  let v1=vPick(1,2),v2=vPick(2,2,v1),v3=vPick(3,2,[...v1,...v2])
   let wPart=[...shuffleDue(WRITE,1,2),...shuffleDue(WRITE,2,2),...shuffleDue(WRITE,3,2)]
-  return [...lPart,...vPart,...wPart]
+  return [...lPart,...v1,...v2,...v3,...wPart]
  }
  // std 20 questions
- let l5=hear?shuffleDue(RADIO,0,5):shuffleDue(WORD,2,5)
+ let l5=hear?shuffleDue(RADIO,0,5):vPick(2,5)
  let r4=(shuffle(fourPass.filter(g=>g[0].level>=2))[0]||fourPass[0]).slice(0,4)
- let v6=[...shuffleDue(WORD,1,2,l5),...shuffleDue(WORD,2,2,l5),...shuffleDue(WORD,3,2,l5)]
+ let v1=vPick(1,2,l5),v2=vPick(2,2,[...l5,...v1]),v3=vPick(3,2,[...l5,...v1,...v2])
  let w5=[...shuffleDue(WRITE,2,3),...shuffleDue(WRITE,3,2)]
- return [...l5,...r4,...v6,...w5]
+ return [...l5,...r4,...v1,...v2,...v3,...w5]
 }
 function mockStart(kind){
  let cfg=mockConfigs.find(c=>c.id===kind)||mockConfigs[0]
@@ -152,20 +169,20 @@ function submitMock(){
   logs.push({q,ok,choice:pick>=0?q.opts[pick]:'未作答'})
   if(!m.muted[i])grade(q,ok)
  })
- let pct=Math.round(score/m.list.length*100),band=ratioToBand(score/m.list.length)
+ let pct=Math.round(score/m.list.length*100),band=ratioToBand(score/m.list.length),scoreLbl=ratioToExamScore(score/m.list.length)
  let d=new Date(),stamp=(d.getMonth()+1)+'月'+d.getDate()+'日 '+pad(d.getHours())+':'+pad(d.getMinutes())
  let prevKinds=new Set((P.mocks||[]).map(x=>x.id)),prevHigh=(P.mocks||[]).some(x=>x.pct>=70)
- P.mocks.push({id:m.cfg.id,name:m.cfg.name,score,total:m.list.length,pct,band,date:stamp})
+ P.mocks.push({id:m.cfg.id,name:m.cfg.name,score,total:m.list.length,pct,band:scoreLbl,date:stamp})
  if(P.mocks.length>20)P.mocks=P.mocks.slice(-20)
  let sealGain=(!prevKinds.has(m.cfg.id)?1:0)+(!prevHigh&&pct>=70?1:0)
  if(sealGain){saga.bonusSeals=(saga.bonusSeals||0)+sealGain;unlockCraft()}
  let coinGain=score*4+20;P.money+=coinGain;P.xp+=35;save();fx('win')
  page('debrief',sparkle()+'<div class="scroll"><div class="paper report">'+cap(m.cfg.name+' · 成绩单')+
- '<h2>参考分值 Band '+band+'</h2>'+
+ '<h2>'+esc(scoreLbl)+'</h2>'+
  '<div class="target">答对 '+score+' / '+m.list.length+' 题（正确率 '+pct+'%）</div>'+
  '<div class="row" style="justify-content:center;margin:10px 0">'+pill(ic('coin',17)+' +'+coinGain)+pill('经验 +35')+(sealGain?pill(ic('star',16)+' 星章 +'+sealGain,'gold'):'')+'</div>'+
  Object.entries(byType).map(([k,v])=>'<div class="line"><b>'+labels[k]+'分项</b><span>'+v.ok+' / '+v.n+'（'+Math.round(v.ok/v.n*100)+'%）</span></div>').join('')+
- '<p class="note">注：客观分项按雅思听力/学术阅读正确率常模换算参考区间，错题已同步收入错题本。</p>'+
+ '<p class="note">注：客观分项按四六级/雅思常模换算参考区间，错题已同步收入错题本。</p>'+
  btn('返回全真模考舱','mockHub()','action shine')+
  corrections(logs)+'</div></div>',mockHub,'m23')
 }

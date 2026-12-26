@@ -253,7 +253,7 @@ function initStoreBoot(){
 
 function showPrivacyGate(){
  modal('<h2>欢迎来到《云海信使》</h2>' +
-  '<p style="font-size:13.5px;text-align:left;color:#35526b;margin:8px 0">在您开始备战雅思与云海冒险前，请阅读并了解我们的用户权益与隐私保护说明：</p>' +
+  '<p style="font-size:13.5px;text-align:left;color:#35526b;margin:8px 0">在您开始备战四六级、雅思与云海冒险前，请阅读并了解我们的用户权益与隐私保护说明：</p>' +
   '<div class="legalScroll">' +
    '<h4>1. 数据最小化与本地优先原则</h4>' +
    '您的学习进度、错题记录与养成存档默认保存在您的手机本地存储中。未获您的明确同意前，本应用<b>绝不开启任何网络连接、不读取设备信息、不调用麦克风权限</b>。' +
@@ -295,7 +295,7 @@ function legalDocModal(kind, backFn = 'showPrivacyGate()'){
   '<div class="legalScroll" style="max-height:60vh">' +
   (isPriv ?
    '<h4>一、我们如何收集与使用个人信息</h4><p>1. <b>账号登录</b>：支持微信开放平台 OAuth2、QQ 互联 OAuth2、云海通行证及免登录游客模式。第三方授权仅获取开放平台标识（OpenID）与昵称，不读取您的通讯录、定位或相册。</p><p>2. <b>在线联机与云存档</b>：在线匹配仅交换房间状态、答题得分与共修经验；云存档功能仅在您登录后同步您的游戏进度 JSON。</p><p>3. <b>设备权限清单</b>：<br>· <code>INTERNET / ACCESS_WIFI_STATE</code>：用于在线联机、云存档及局域网搜房；<br>· <code>RECORD_AUDIO</code>（可选）：仅用于口语自评本地录音回放，随时可在系统设置关闭。</p><h4>二、账号注销与数据删除</h4><p>您可在「首页右上账号徽章 → 账号安全中心 → 永久注销账号」中随时删除云端账号与全部关联存档，注销后不可恢复。</p>' :
-   '<h4>一、服务内容与学术声明</h4><p>《云海信使》为原创雅思学术类英语备考与休闲益智游戏，内含原创分级阅读、听力、词汇、写作训练及多人合作竞技玩法。</p><h4>二、文明联机与公平竞技守则</h4><p>用户应遵守法律法规，设置健康文明的信使昵称，不得利用联机功能传播违法违规信息或使用作弊工具干扰公平天梯匹配。</p><h4>三、健康游戏与适龄提示</h4><p>本游戏不含任何付费抽卡、开箱或充值诱导机制，全部飞机、灵宠与题库均通过学习闯关免费解锁。请合理安排学习与游戏时间。</p>'
+   '<h4>一、服务内容与学术声明</h4><p>《云海信使》为原创大学英语四六级（CET-4 / CET-6）与雅思（IELTS）全词库英语备考及休闲益智游戏，内含分级词汇、阅读、听力、写作训练及多人合作竞技玩法。</p><h4>二、文明联机与公平竞技守则</h4><p>用户应遵守法律法规，设置健康文明的信使昵称，不得利用联机功能传播违法违规信息或使用作弊工具干扰公平天梯匹配。</p><h4>三、健康游戏与适龄提示</h4><p>本游戏不含任何付费抽卡、开箱或充值诱导机制，全部飞机、灵宠与题库均通过学习闯关免费解锁。请合理安排学习与游戏时间。</p>'
   ) + '</div>' + btn('返回', backCall, 'soft active'), () => eval(backCall))
 }
 
@@ -645,7 +645,8 @@ async function saveServerConfig(backCall){
 // ============================================================================
 function prepareOnlineRoom(host, mode = 5){
  detachNet()
- room = {host, transport:'cloud', online:false, phase:host?'opening':'looking', round:0, rev:0, mode, diff:0, span:0, map:0, ready:false, ip:'云端跨网房', code:'------', peerPkt:null, fedPeer:false, syncedBond:false}
+ let ex=typeof defaultNetExamIdx==='function'?defaultNetExamIdx():0
+ room = {host, transport:'cloud', online:false, phase:host?'opening':'looking', round:0, rev:0, mode, diff:0, span:0, exam:ex, map:0, ready:false, ip:'云端跨网房', code:'------', peerPkt:null, fedPeer:false, syncedBond:false}
 }
 
 async function requireOnlineLogin(){

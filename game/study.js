@@ -4,21 +4,23 @@ const menuEntry=(i,t,s,g,tone=0)=>btn('<b class="disc d'+tone+'">'+ic(i,23)+'</b
 function training(){
  teaching=null;job=quiz=null
  let dCount=due().length+miniDues().length
+ let eb=typeof curExamBook==='function'?curExamBook():{pill:'全词库'},eTotal=typeof examCounts!=='undefined'?(examCounts[curExamKey()]+(curExamKey()==='ielts'?GLOSS.length:0)):pool.length
  page('training',bar('训练营','home()',circ('stats','stats()','学习记录'))+
  '<div class="scroll">'+
- '<div class="noteSky">'+avatar+'<div><b>今日已答 '+(P.days[day()]||0)+' 题 · '+diffNames[P.diff??0]+'难度</b><small>总题库 '+pool.length+' 题 · 所有练习均支持 💡 智慧助攻。</small></div></div>'+
+ (typeof examBannerHtml==='function'?examBannerHtml('training()'):'')+
+ '<div class="noteSky">'+avatar+'<div><b>今日已答 '+(P.days[day()]||0)+' 题 · '+diffNames[P.diff??0]+'难度</b><small>当前词库：'+eb.pill+'（'+eTotal+' 词） · 所有练习均支持 💡 智慧助攻。</small></div></div>'+
  '<div class="paper list">'+cap('趣味玩法与错题本')+
- menuEntry('joy','云海游乐场','热气球射击 · 猫咪跳跳岛 · 翻翻乐 · 邮局分拣','arcadeHub()',3)+
+ menuEntry('joy','云海游乐场','热气球射击 · 猫咪跳跳岛 · 翻翻乐 · 词性/趋势分拣','arcadeHub()',3)+
  menuEntry('review','错题与收藏本',(dCount?dCount+' 题到期复习 · ':'')+'按题型筛选与重点收藏','review()',4)+'</div>'+
- '<div class="paper list">'+cap('模考与词典')+
- menuEntry('radar','全真模考舱','限时模考 · 雅思参考分值与五维雷达','mockHub()',4)+
- menuEntry('dict','云海词典与闪卡',GLOSS.length+' 核心学术搭配 · 检索发音与记忆闪卡','lexiconHub()',1)+
+ '<div class="paper list">'+cap('全考纲词典与模考')+
+ menuEntry('dict','四六级·雅思全词典与闪卡','7,539 大纲全词汇 + 900 搭配 · 音标发音与 A–Z 闪卡','lexiconHub()',1)+
+ menuEntry('radar','全真模考舱','限时模考 · 能力五维雷达与成绩诊断','mockHub()',4)+
  schoolEntry()+'</div>'+
  '<div class="paper list">'+cap('专项练习')+
+ menuEntry('card','考试词汇特训',eb.pill+' · '+eTotal+' 词 · 词义与形近词辨析',"pick(\'v\')",0)+
+ menuEntry('flag','飞行词门特训',eb.pill+' · 看英选义 / 看义选英双模强化',"pick(\'f\')",2)+
  menuEntry('ear','听力电台',RADIO.length+' 题 · 选择 / 听写填空',"pick(\'d\')",1)+
  menuEntry('book','阅读定位',new Set(READ.map(q=>q.text)).size+' 篇 · 判断 / 主旨 / 细节',"pick(\'r\')",2)+
- menuEntry('card','学术词汇',WORD.length+' 题 · 搭配与同义改写',"pick(\'v\')",0)+
- menuEntry('flag','词门特训',LEX.length+' 题 · 近义 / 反义 / 搭配',"pick(\'f\')",2)+
  menuEntry('pen','写作纠错',WRITE.length+' 题 · 图表 / 论证 / 语法',"pick(\'w\')",3)+
  menuEntry('bolt','限时突围','综合 10 题 · 每题独立倒计时',"pick(\'x\')",4)+menuEntry('trophy','无尽飞行','穿梭 24 空域 · 连击修复挑战纪录','arcadeIntro()',3)+'</div>'+
  '<div class="paper list">'+cap('五款互动工坊')+miniMenu()+'</div>'+
@@ -39,7 +41,9 @@ function pick(t){
 function changeLv(x){level=x+1;pick(mode)}
 function changeType(x){drill=x?'input':'choice';pick(mode)}
 function practice(){
- let list=mode==='x'?shuffle([...shuffleDue(READ,level,3),...shuffleDue(WORD,level,4),...shuffleDue(WRITE,level,3)]):shuffleDue(banks[mode],level,5)
+ let vSet=typeof pickExamVocabQuizzes==='function'?(n=>pickExamVocabQuizzes(curExamKey(),level,n)):(n=>shuffleDue(WORD,level,n))
+ let fSet=typeof pickExamGates==='function'?(n=>pickExamGates(curExamKey(),level,n)):(n=>shuffleDue(LEX,level,n))
+ let list=mode==='x'?shuffle([...shuffleDue(READ,level,3),...vSet(4),...shuffleDue(WRITE,level,3)]):mode==='v'?vSet(6):mode==='f'?fSet(6):shuffleDue(banks[mode],level,5)
  startStudy(list,mode)
 }
 function startStudy(list,type){
@@ -175,26 +179,26 @@ function setRevFilter(f){revFilter=f;review()}
 function review(){
  job=quiz=null
  let allIds=pending().sort((a,b)=>P.log[a].due-P.log[b].due),now=due()
- let favList=P.favs.filter(id=>byId[id])
+ let favList=P.favs.filter(id=>cardOf(id))
  let shown=revFilter==='fav'?favList:revFilter==='all'?allIds:allIds.filter(id=>id[0]===revFilter)
  let filters=[['all','全部'],['d','听力'],['r','阅读'],['v','词汇'],['w','写作'],['f','词门'],['fav','★收藏('+favList.length+')']]
  page('review',bar('错题本','training()',circ('stats','stats()','学习记录'))+
  '<div class="scroll"><section class="paper">'+
  '<div class="row"><h2>'+(now.length+miniDues().length)+' 题到期</h2>'+pill('待掌握 '+(allIds.length+miniErrors().length))+'</div>'+
- '<p class="note">到期答对三次后移出。支持按题型筛选或单独练习收藏夹中的重点题。</p>'+
+ '<p class="note">到期答对三次后移出。四级、六级与雅思各词书的错题与收藏均自动汇总于此。</p>'+
  '<div class="filterRow">'+filters.map(([k,t])=>btn(t,"setRevFilter('"+k+"')",'small '+(revFilter===k?'active':''))).join('')+'</div>'+
  (miniErrors().length?btn('互动工坊错题 · '+miniErrors().length+' 题','miniReview()','soft'):'')+
  (shown.length?btn(revFilter==='fav'?'练习收藏夹题目':now.length&&revFilter==='all'?'复习到期题':'练习当前筛选组','launchReviewSet()')+
- shown.slice(0,60).map(k=>{let l=P.log[k],t=l?.due?new Date(l.due):null
- return '<div class="rev"><label>'+labels[k[0]]+(l?.box!=null?' · '+l.box+'/3':' · ★收藏')+'</label><small>'+(t?(l.due<=Date.now()?'现在复习':(t.getMonth()+1)+'月'+t.getDate()+'日 '+pad(t.getHours())+':'+pad(t.getMinutes())):'重点标记')+'</small>'+noteFor(byId[k])+'</div>'}).join(''):
+ shown.slice(0,60).map(k=>{let l=P.log[k],t=l?.due?new Date(l.due):null,c=cardOf(k)
+ return !c?'':'<div class="rev"><label>'+labels[k[0]]+(l?.box!=null?' · '+l.box+'/3':' · ★收藏')+'</label><small>'+(t?(l.due<=Date.now()?'现在复习':(t.getMonth()+1)+'月'+t.getDate()+'日 '+pad(t.getHours())+':'+pad(t.getMinutes())):'重点标记')+'</small>'+noteFor(c)+'</div>'}).join(''):
  '<div class="empty"><img src="cat.webp"><h3>'+(revFilter==='fav'?'暂无收藏的重点题':'该分类下暂无待复习题')+'</h3><p>'+(revFilter==='fav'?'做题时点击右上角书签即可加入收藏夹。':'闯关选错的词门和答错的考题会自动收在这里。')+'</p></div>'+(allIds.length?'':btn('去云海游乐场','arcadeHub()')))+'</section></div>',training,'dusk')
 }
 function launchReviewSet(){
  let allIds=pending().sort((a,b)=>P.log[a].due-P.log[b].due),now=due()
- let poolIds=revFilter==='fav'?P.favs.filter(id=>byId[id]):revFilter==='all'?allIds:allIds.filter(id=>id[0]===revFilter)
+ let poolIds=revFilter==='fav'?P.favs.filter(id=>cardOf(id)):revFilter==='all'?allIds:allIds.filter(id=>id[0]===revFilter)
  if(!poolIds.length)return notice('当前分类暂无题目')
  let count=Math.min(8,revFilter==='all'&&now.length?now.length:poolIds.length)
- startStudy(poolIds.slice(0,count).map(id=>byId[id]),'rev')
+ startStudy(poolIds.slice(0,count).map(id=>cardOf(id)).filter(Boolean),'rev')
 }
 
 function directory(k,part=1){

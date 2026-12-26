@@ -62,14 +62,16 @@ function arcadeHub(){
  stopArcadeLoop();job=quiz=null
  let df=P.diff??0
  page('arcadeHub',bar('云海游乐场','home()',btn(diffNames[df]+'难度 ▾',"diffModal('arcadeHub()')",'pill diffPill dLv'+df))+
- '<div class="scroll"><section class="paper flightpaper"><div class="arcadeHero"><span>SKY CARNIVAL · 四大轻松街机与休闲玩法</span></div>'+
+ '<div class="scroll">'+
+ (typeof examBannerHtml==='function'?examBannerHtml('arcadeHub()'):'')+
+ '<section class="paper flightpaper"><div class="arcadeHero"><span>SKY CARNIVAL · 四大轻松街机与休闲玩法</span></div>'+
  '<div class="row"><h2 style="font-size:21px">零压力 · 趣味闯关</h2>'+pill('已玩 '+(P.arcPlays||0)+' 局')+'</div>'+
- '<p class="note">告别枯燥刷题！每款小游戏都针对不同雅思核心能力设计，轻松模式下容错充足、带中文线索与语音朗读，随时赚取金币与经验。</p>'+
+ '<p class="note">告别枯燥背词！四款街机小游戏实时关联你所选的备考词书（四级 / 六级 / 雅思 / 全词库），轻松模式容错充足、带中文线索与真音朗读。</p>'+
  '<div class="arcGrid">'+
-  btn('<i class="arcIcon c0">'+ic('balloon',28)+'</i><b>热气球神射手</b><small>操控礼花炮台瞄准射击词汇气球，3 连击触发彩虹散射！</small><span class="arcGo">立即开炮 '+ic('next',14)+'</span>',"startArcadeGame('balloon',0,null,'arcade')",'arcCard')+
-  btn('<i class="arcIcon c1">'+ic('hop',28)+'</i><b>猫咪跳跳岛</b><small>点选正确云朵踏板层层跃升登顶，踩空也有降落伞保护！</small><span class="arcGo">出发跳岛 '+ic('next',14)+'</span>',"startArcadeGame('hopper',0,null,'arcade')",'arcCard')+
-  btn('<i class="arcIcon c2">'+ic('star',28)+'</i><b>邮票翻翻乐</b><small>开局透视预览 + 翻牌真音朗读，轻松配对中英邮票！</small><span class="arcGo">开始翻牌 '+ic('next',14)+'</span>',"startArcadeGame('flip',0,null,'arcade')",'arcCard')+
-  btn('<i class="arcIcon c3">'+ic('box',28)+'</i><b>空港分拣台</b><small>传送带包裹分类，秒懂小作文涨跌趋势词与大作文话题词！</small><span class="arcGo">开启传送带 '+ic('next',14)+'</span>',"startArcadeGame('sorter',0,null,'arcade')",'arcCard')+
+  btn('<i class="arcIcon c0">'+ic('balloon',28)+'</i><b>热气球神射手</b><small>操控礼花炮台瞄准射击目标词汇气球，3 连击触发彩虹散射！</small><span class="arcGo">立即开炮 '+ic('next',14)+'</span>',"startArcadeGame('balloon',0,null,'arcade')",'arcCard')+
+  btn('<i class="arcIcon c1">'+ic('hop',28)+'</i><b>猫咪跳跳岛</b><small>点选正确词义/选词云朵踏板跃升登顶，踩空也有降落伞保护！</small><span class="arcGo">出发跳岛 '+ic('next',14)+'</span>',"startArcadeGame('hopper',0,null,'arcade')",'arcCard')+
+  btn('<i class="arcIcon c2">'+ic('star',28)+'</i><b>邮票翻翻乐</b><small>开局透视预览 + 翻牌真音朗读，轻松配对当前词书中英邮票！</small><span class="arcGo">开始翻牌 '+ic('next',14)+'</span>',"startArcadeGame('flip',0,null,'arcade')",'arcCard')+
+  btn('<i class="arcIcon c3">'+ic('box',28)+'</i><b>空港分拣台</b><small>传送带包裹分类，秒懂四六级/雅思词性辨析、涨跌词与话题搭配！</small><span class="arcGo">开启传送带 '+ic('next',14)+'</span>',"startArcadeGame('sorter',0,null,'arcade')",'arcCard')+
  '</div></section>'+
  '<div class="paper list">'+cap('更多趣味工坊')+miniMenu()+'</div></div>',home,'m20')
 }
@@ -116,8 +118,9 @@ function startArcadeGame(type,lv=0,exp=null,source='arcade'){
 // ============================================================================
 function startBalloonGame(lv,exp,source){
  let df=P.diff??0,total=exp?.num||6,choicesCount=df===0?3:4
- let deck=shuffle(GLOSS.filter(q=>!lv||q.level===lv)).slice(0,total)
- if(deck.length<total)deck=shuffle(GLOSS).slice(0,total)
+ let useVocab8=typeof pickExamGlossItems==='function'
+ let deck=useVocab8?pickExamGlossItems(curExamKey(),lv,total):shuffle(GLOSS.filter(q=>!lv||q.level===lv)).slice(0,total)
+ if(deck.length<total)deck=shuffle(useVocab8?getExamWords(curExamKey(),true):GLOSS).slice(0,total)
  page('arcBalloon','<canvas id="arcCv"></canvas>'+
   '<div class="flybar">'+btn(ic('back',19),'arcadeExit()','circle','aria-label="离开"')+'<div id="health"></div><span id="loot"></span><span id="points"></span></div>'+
   '<div id="arcTarget" class="arcPrompt"></div>'+
@@ -132,7 +135,7 @@ function startBalloonGame(lv,exp,source){
   if(g.at>=g.total){finishArcade(g);return}
   g.waiting=false;g.shots=[];g.ammo=df===0?99:(df===1?4:3)
   let target=g.q=g.deck[g.at]
-  let poolOthers=shuffle(GLOSS.filter(x=>x.en!==target.en&&x.zh!==target.zh)).slice(0,choicesCount-1)
+  let poolOthers=(typeof pickDistractors==='function'&&target.idx!=null)?pickDistractors(target,choicesCount-1,g.at*7+11):shuffle(GLOSS.filter(x=>x.en!==target.en&&x.zh!==target.zh)).slice(0,choicesCount-1)
   let words=shuffle([target,...poolOthers])
   g.balloons=words.map((item,i)=>{
    let col=palette[i%palette.length],bx=w*(i+.5)/words.length
@@ -140,10 +143,12 @@ function startBalloonGame(lv,exp,source){
   })
   // Bonus golden star balloon on wave 1, 3, 5
   if(g.at%2===1)g.balloons.push({bonus:true,x:w*.5,baseX:w*.5,y:h*.60,r:25,phase:1.2,col:['#fff07c','#d9820b'],alive:true})
-  let masked=target.phrase.replace(new RegExp('\\b'+target.en+'\\b','i'),'___')
+  let clueHtml=target.idx!=null?
+   '<i>['+esc(target.topic)+'] '+esc((typeof POS_NAMES!=='undefined'?POS_NAMES[target.pos]:'')||'')+(target.ph?' · '+esc(target.ph):'')+(target.cn&&target.cn!==target.zh?' · '+esc(target.cn):'')+'</i>':
+   '<i>搭配：'+esc(target.phrase.replace(new RegExp('\\b'+target.en+'\\b','i'),'___'))+'（'+esc(target.cn)+'）</i>'
   $('#arcTarget').innerHTML='<small>第 '+(g.at+1)+' / '+g.total+' 波 · 瞄准点击发射礼花弹</small>'+
    '<strong>🎯 击落：「'+esc(target.zh)+'」</strong>'+
-   '<i>搭配：'+esc(masked)+'（'+esc(target.cn)+'）</i>'+
+   clueHtml+
    '<div class="arcTools">'+btn(ic('sound',14)+' 听发音','balloonSay()','small')+(df>0?btn(ic('bulb',14)+' 排除气球','balloonHint()','hintBtn'):'')+'</div>'
   updateHud()
  }
@@ -238,8 +243,8 @@ function startBalloonGame(lv,exp,source){
       g.waiting=true;g.score++;g.chain++;g.maxCombo=Math.max(g.maxCombo,g.chain);g.gold+=3+Math.min(5,g.chain)
       g.logs.push({q:miniCard(g.q),ok:true,choice:g.q.en})
       P.lexOk[g.q.id]=1;fx('win');burst(b.x,b.cy,'#7affd4',34);burst(b.x,b.cy,'#ffe066',24)
-      if(canHear())speakWords(g.q.phrase,0.94,'arc')
-      updateHud();toast('🎯 命中！'+g.q.phrase+'（'+g.q.cn+'）',true)
+      if(canHear())speakWords(g.q.idx!=null?g.q.en:g.q.phrase,0.94,'arc')
+      updateHud();toast('🎯 命中！'+g.q.en+'（'+g.q.zh+'）',true)
       setTimeout(()=>{if(arcGame===g){g.at++;setupWave()}},850)
      }else{
       g.chain=0;fx('bad');burst(b.x,b.cy,'#ff9b85',18)
@@ -284,7 +289,7 @@ function startBalloonGame(lv,exp,source){
 // ============================================================================
 function startHopperGame(lv,exp,source){
  let df=P.diff??0,total=exp?.num||7,cols=df===0?2:3
- let deck=shuffle(LEX.filter(q=>!lv||q.level===lv)).slice(0,total)
+ let deck=typeof pickExamGates==='function'?pickExamGates(curExamKey(),lv,total):shuffle(LEX.filter(q=>!lv||q.level===lv)).slice(0,total)
  if(deck.length<total)deck=shuffle(LEX).slice(0,total)
  page('arcHopper','<canvas id="arcCv"></canvas>'+
   '<div class="flybar">'+btn(ic('back',19),'arcadeExit()','circle','aria-label="离开"')+'<div id="health"></div><span id="loot"></span><span id="points"></span></div>'+
@@ -507,17 +512,31 @@ window.tapStamp=i=>{
 let sorterTheme=0
 function startSorterGame(lv,exp,source){
  let df=P.diff??0,total=exp?.num||8
- let bins,items
- if(sorterTheme%2===0){
+ let bins,items,modeIdx=typeof getExamWords==='function'?sorterTheme%3:(sorterTheme%2)+1
+ if(modeIdx===0){
+  let eb=curExamBook(),pool=getExamWords(curExamKey(),true)
+  bins=[['📘 名词 n.','#2969a8'],['📗 动词 v.','#0e8a6f'],['📙 形容词 adj.','#b86214']]
+  let nPool=shuffle(pool.filter(w=>w.pos==='n'&&(!lv||w.level===lv)&&!/\b(v|vt|vi|adj|a)\./i.test(w.cn)))
+  let vPool=shuffle(pool.filter(w=>w.pos==='v'&&(!lv||w.level===lv)&&!/\b(n|adj|a)\./i.test(w.cn)))
+  let aPool=shuffle(pool.filter(w=>w.pos==='a'&&(!lv||w.level===lv)&&!/\b(n|v|vt|vi)\./i.test(w.cn)))
+  if(nPool.length<4)nPool=shuffle(pool.filter(w=>w.pos==='n'))
+  if(vPool.length<4)vPool=shuffle(pool.filter(w=>w.pos==='v'))
+  if(aPool.length<4)aPool=shuffle(pool.filter(w=>w.pos==='a'))
+  let each=Math.ceil(total/3)+1,raw=[]
+  ;[[nPool,0],[vPool,1],[aPool,2]].forEach(([arr,bi])=>{
+   arr.slice(0,each).forEach(w=>raw.push({en:w.en,zh:w.zh,bin:bi,ex:w.en+(w.ph?' '+w.ph:'')+' · '+w.cn,tag:eb.pill+'词性辨析',gloss:w}))
+  })
+  items=shuffle(raw).slice(0,total)
+ }else if(modeIdx===1){
   bins=[['📈 上升趋势','#0e8a6f'],['📉 下降趋势','#c74a3a'],['⚖️ 平稳与波动','#2969a8']]
-  items=shuffle(TREND_PARCELS).slice(0,total).map(([en,zh,b,ex])=>({en,zh,bin:b,ex,tag:'小作文趋势词'}))
+  items=shuffle(TREND_PARCELS).slice(0,total).map(([en,zh,b,ex])=>({en,zh,bin:b,ex,tag:'图表涨跌趋势词'}))
  }else{
   let topicPool=shuffle(['环境','教育','交通','科技','健康','经济']).slice(0,3)
   let icons={'环境':'🌿 ','教育':'🎓 ','交通':'🚇 ','科技':'🔬 ','健康':'🏥 ','经济':'💼 '}
   bins=topicPool.map((t,i)=>[icons[t]+t+'话题',['#0e8a6f','#2969a8','#b86214'][i]])
   let raw=[]
   topicPool.forEach((t,bi)=>{
-   shuffle(GLOSS.filter(x=>x.topic===t)).slice(0,Math.ceil(total/3)+1).forEach(x=>raw.push({en:x.phrase,zh:x.cn,bin:bi,ex:x.en+' · '+x.zh,tag:'大作文话题搭配',gloss:x}))
+   shuffle(GLOSS.filter(x=>x.topic===t)).slice(0,Math.ceil(total/3)+1).forEach(x=>raw.push({en:x.phrase,zh:x.cn,bin:bi,ex:x.en+' · '+x.zh,tag:'学术写作话题搭配',gloss:x}))
   })
   items=shuffle(raw).slice(0,total)
  }

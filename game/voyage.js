@@ -13,7 +13,7 @@ function gateStyle(c,pos){
  if(c===4)return 2
  return (pos+c)%3
 }
-const gateNames=['飞向近义词','飞向反义词','补全搭配']
+const gateNames=['飞向近义词','飞向反义词','补全搭配','识别词义','选出英文']
 const variantMeta={
  cruise:['云海巡航','三航道选词飞行，收集补给与金币'],
  breeze:['顺风金币雨','二选一宽阔航道 + 彩虹金币雨，轻松爽飞记词！'],
@@ -39,10 +39,12 @@ function course(n){
  return {n,chapter,boss:k===4,variant,lanes:variant==='breeze'?2:3,gateNeed,gates,need,each:types.length/2,types}
 }
 function flightDeck(c,n){
- let pack=[],df=(typeof P!=='undefined'&&P.diff!=null)?P.diff:0
+ let df=(typeof P!=='undefined'&&P.diff!=null)?P.diff:0
+ let baseLv=c<3?c+1:(c<5||c>=9&&c<18?2:3),level=df===0?Math.max(1,baseLv-1):baseLv
+ if(typeof pickExamGates==='function')return pickExamGates(curExamKey(),level,n)
+ let pack=[]
  for(let i=0;i<n;i++){
-  let key=gateStyle(c,i),baseLv=c<3?c+1:(c<5||c>=9&&c<18&&i%3===0?2:3)
-  let level=df===0?Math.max(1,baseLv-1):baseLv
+  let key=gateStyle(c,i)
   let choices=LEX.filter(q=>(q.kind||0)===key)
   let q=shuffleDue(choices,level,1,pack)[0]||shuffleDue(choices,0,1,pack)[0]
   pack.push(q)
@@ -57,8 +59,10 @@ function journal(){
  return btn('<div style="background-image:url('+src+'.webp)"><img class="'+(P.stars[c*5+5]?'':'ghost')+'" src="'+realm(c)+'"></div><b>'+chapters[c]+'</b><small>★ '+star+' / 15</small>','world('+c+')','stamp')
  }).join('')+'</div>'+btn('回到当前航线','world()'))
 }
-function gateAnswer(q){return q.kind===2?q.text.replace('___',q.opts[0]):q.word+(q.kind?' ↔ ':' = ')+q.opts[0]}
+function gateAnswer(q){return q.kind===2?q.text.replace('___',q.opts[0]):q.word+(q.kind===1?' ↔ ':' = ')+q.opts[0]}
 function gateClue(q){
+ if(q.kind===3)return q.text||''
+ if(q.kind===4&&q.opts?.[0])return '首字母 '+q.opts[0][0]+'…（共 '+q.opts[0].length+' 字母）'
  let g=typeof glossById!=='undefined'?glossById[q.id]:null
  if(g)return q.kind===2?g.cn:g.zh
  let m=q.why?.match(/（([^）]{1,12})）/)

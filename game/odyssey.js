@@ -56,7 +56,11 @@ function takeMail(){
  if(typeof grantGrowth==='function')grantGrowth(50,3);else P.xp+=50
  saga.seals++;unlockCraft();save();dailyPage();rewardWindow('今日委托完成','金币 +80　·　经验 +50　·　云莓 +3')
 }
-function quickSet(t){startStudy(shuffleDue(banks[t],dailyLevel(),5),'daily')}
+function quickSet(t){
+ let lv=dailyLevel()
+ let list=(t==='v'&&typeof pickExamVocabQuizzes==='function')?pickExamVocabQuizzes(curExamKey(),lv,5):(t==='f'&&typeof pickExamGates==='function')?pickExamGates(curExamKey(),lv,5):shuffleDue(banks[t],lv,5)
+ startStudy(list,'daily')
+}
 function planePreview(){
  let s=sealCount(),k=jetPrice.findIndex(p=>s<p),done=k<0
  if(done)k=jetNames.length-1
@@ -103,7 +107,9 @@ function expHub(){
  job=quiz=null;let x=saga.cur,m=expMap(),loop=Math.floor(saga.cleared/expeditions)+1
  let progress=saga.cleared%expeditions
  page('expHub',bar('大远征','home()',btn(ic('star',16)+sealCount(),'fleet()','pill gold'))+
- '<div class="scroll"><section class="paper flightpaper">'+
+ '<div class="scroll">'+
+ (typeof examBannerHtml==='function'?examBannerHtml('expHub()'):'')+
+ '<section class="paper flightpaper">'+
  '<div class="expHero"><span>第 '+loop+' 周目　·　'+sectors[sector()]+'　·　'+diffNames[P.diff??0]+'</span></div>'+
  '<div class="row"><h2>'+chapters[m]+'</h2><label>航程 '+(progress+1)+' / '+expeditions+'</label></div>'+
  '<p class="note">'+(x?'已通过 '+x.step+' / 7 站　·　耐久 '+x.life+'　·　强化 '+x.perks.length:'融合游乐场射击、跳跳岛、翻翻乐、分拣台与飞行共 12 种站点玩法！')+'</p>'+
@@ -204,10 +210,13 @@ function launchMission(type){
  if(!x||x.pending||!optionsAt(x).includes(type))return
  let a=mission(type)
  if(a.air){
-  let cards=[],kinds=[2,1,0]
-  for(let k=0;k<a.num;k++){
-   let kind=kinds[(k+saga.cleared)%3]
-   cards.push(shuffleDue(LEX.filter(q=>(q.kind||0)===kind),a.level,1,cards)[0])
+  let cards=typeof pickExamGates==='function'?pickExamGates(curExamKey(),a.level,a.num):[]
+  if(!cards.length){
+   let kinds=[2,1,0]
+   for(let k=0;k<a.num;k++){
+    let kind=kinds[(k+saga.cleared)%3]
+    cards.push(shuffleDue(LEX.filter(q=>(q.kind||0)===kind),a.level,1,cards)[0])
+   }
   }
   let useBreeze=!a.boss&&(P.diff??0)===0&&x.step%2===1
   job={exp:a,n:a.m*5+1,chapter:a.m,variant:a.boss?'boss':useBreeze?'breeze':'rings',lanes:useBreeze?2:3,leg:0,score:0,good:0,gold:0,chain:0,maxCombo:0,shield:hasItem(0)||x.attempt>=2,mag:hasItem(8),hp:maxHearts(),maxHp:maxHearts(),gates:a.num,flightWords:cards,answered:[],hits:0,boss:a.boss,apex:a.apex,gateNeed:a.need}
@@ -219,7 +228,8 @@ function launchMission(type){
  for(let k=0;k<a.num;k++){
   let part=type==='mix'?'vrwvdwr'[k%7]:type
   if(part==='d'&&!canHear())part='v'
-  list.push(shuffleDue(banks[part],a.level,1,list)[0])
+  if(part==='v'&&typeof pickExamVocabQuizzes==='function')list.push(pickExamVocabQuizzes(curExamKey(),a.level,1,list)[0])
+  else list.push(shuffleDue(banks[part],a.level,1,list)[0])
  }
  job=null;quiz={list,at:0,score:0,type:'exp',answers:[],exp:a};showQuestion()
 }

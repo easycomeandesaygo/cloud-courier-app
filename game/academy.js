@@ -34,7 +34,9 @@ function school(i=Math.min(totalLessons-1,academyState.lesson||0)){
  save()
  let nav=(k,t,desc,icon,ok,info)=>btn('<b class="disc d'+(ok?2:k+1)+'">'+ic(ok?'tick':icon,23)+'</b><span>'+t+'<small>'+esc(desc)+'</small></span>'+(ok?'<em>'+info+'</em>':ic('next',16)),'schoolPlay('+k+')','entry')
  page('school',bar(totalLessons+' 课王牌航校','training()',btn(ic('map',16)+' 选课','schoolIndex()','pill'))+
- '<div class="scroll"><section class="paper flightpaper"><div class="schoolTop" style="background-image:linear-gradient(transparent,#0e2a55cd),url('+mapArt[(9+Math.floor(i/5))%mapArt.length]+'.webp)"><small>'+schoolList[week]+'　·　已完成 '+schoolDone()+' / '+totalLessons+' 课</small>'+
+ '<div class="scroll">'+
+ (typeof examBannerHtml==='function'?examBannerHtml('school('+i+')'):'')+
+ '<section class="paper flightpaper"><div class="schoolTop" style="background-image:linear-gradient(transparent,#0e2a55cd),url('+mapArt[(9+Math.floor(i/5))%mapArt.length]+'.webp)"><small>'+schoolList[week]+'　·　已完成 '+schoolDone()+' / '+totalLessons+' 课</small>'+
  '<div class="row">'+(i?circ('back','school('+(i-1)+')','上一课'):'<u></u>')+'<h2>第 '+pad(i+1)+' 课</h2>'+(i<totalLessons-1?circ('next','school('+(i+1)+')','下一课'):'<u></u>')+'</div></div>'+
  cap(s.completed?'本课完成 · 可继续复习':'完成三项练习，收集航校徽记')+
  nav(0,'听力与语言运用','听辨、词汇搭配和写作纠错','ear',s.base!=null,s.base+' / 6')+
@@ -55,7 +57,19 @@ function schoolPlay(k){
  let i=academyState.lesson,a=schoolDecks[i]
  teaching={k,i}
  if(k===2)return a.isEssay?writeTask(ESSAY.indexOf(a.out)):talk(SPEAK.indexOf(a.out))
- let list=k===1?a.passage:a.base
+ let list=k===1?a.passage:a.base.slice()
+ if(k===0&&typeof getExamWords==='function'){
+  let lv=Math.min(3,1+Math.floor(i/40)),words=getExamWords(curExamKey(),true)
+  let lvPool=words.filter(w=>w.level===lv);if(lvPool.length<10)lvPool=words
+  if(lvPool.length>=3){
+   let g1=makeExamGate(lvPool[(i*7)%lvPool.length].idx,false)
+   let v1=makeExamVocabQuiz(lvPool[(i*7+3)%lvPool.length].idx)
+   let g2=makeExamGate(lvPool[(i*7+5)%lvPool.length].idx,true)
+   if(g1)list[0]=g1
+   if(v1)list[1]=v1
+   if(g2)list[4]=g2
+  }
+ }
  startStudy(list,'lesson')
 }
 function returnDirectory(t,p){if(teaching)return school();directory(t,p)}

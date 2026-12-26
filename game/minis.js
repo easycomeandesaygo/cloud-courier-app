@@ -2,32 +2,45 @@
 window.PROOFS=window.PROOFS||[]
 window.TELE=window.TELE||[]
 let mini=null,miniSelected='spell',miniLv=1,miniTopic=0,miniBase='expHub'
-const getTopics=()=>['全话题',...new Set(GLOSS.map(x=>x.topic))]
+const getSpellLinkBank=()=>{
+ if(typeof getExamWords!=='function')return GLOSS
+ let k=curExamKey(),words=getExamWords(k,true)
+ return k==='ielts'?[...words,...GLOSS]:words
+}
+const getMiniPosFilters=()=>{
+ let base=[['all','全部词类'],['n','名词 n.'],['v','动词 v.'],['a','形容词 adj.'],['d','副词 adv.']]
+ if(typeof curExamKey==='function'&&curExamKey()==='ielts')base.push(['col','雅思搭配'])
+ return base
+}
 const miniSets={spell:GLOSS,sort:SENTENCES,link:GLOSS,proof:PROOFS,tele:TELE}
 const miKey=(type,card)=>type+'_'+(card.id||SENTENCES.indexOf(card))
 const miniErrors=()=>Object.entries(saga.drill).filter(([k,v])=>v.box!=null&&v.box<3)
 const miniDues=()=>miniErrors().filter(([k,v])=>v.due<=Date.now())
 function miniMenu(){
  miniSets.proof=PROOFS;miniSets.tele=TELE
- return menuEntry('card','拼写工坊',GLOSS.length+' 词 · 首字母辅助与拼词提示',"pickMini('spell')",2)+
+ let spLen=getSpellLinkBank().length,ebName=typeof curExamBook==='function'?curExamBook().pill:'核心词'
+ return menuEntry('card','拼写工坊',ebName+' '+spLen+' 词 · 首字母辅助与拼词提示',"pickMini('spell')",2)+
  menuEntry('pen','句子拼图',SENTENCES.length+' 句 · 意群提示还原学术句',"pickMini('sort')",1)+
- menuEntry('mag','词义连线','6 组配对 · 错配可重试',"pickMini('link')",3)+
+ menuEntry('mag','词义连线',ebName+' · 6 组中英配对 · 错配可重试',"pickMini('link')",3)+
  (PROOFS.length?menuEntry('wrench','语法排雷坊',PROOFS.length+' 句 · 容错排除找病句',"pickMini('proof')",4):'')+
  (TELE.length?menuEntry('wave','电报听辨局',TELE.length+' 条 · 慢速听音破译词块',"pickMini('tele')",0):'')+
  (miniErrors().length?menuEntry('review','互动工坊错题',miniDues().length+' 题到期 · '+miniErrors().length+' 题待掌握','miniReview()',4):'')
 }
 function pickMini(type){
  miniSets.proof=PROOFS;miniSets.tele=TELE
- miniSelected=type;miniBase=current==='training'?'training':'expHub'
- let topics=getTopics(),bank=miniSets[type],done=bank.filter(q=>saga.drill[miKey(type,q)]).length
- modal('<div class="row"><h2>'+miniLabels[type]+'</h2>'+circ('close','closePop()','关闭')+'</div><p class="note">'+
- ({spell:'用字母补全搭配，轻松模式自动填首字母，卡住可点「💡 填一格」。',
+ miniSelected=type;miniBase=current==='training'?'training':current==='arcadeHub'?'arcadeHub':'expHub'
+ let isVocab=['spell','link'].includes(type),filters=getMiniPosFilters()
+ if(miniTopic>=filters.length)miniTopic=0
+ let bank=isVocab?getSpellLinkBank():miniSets[type],done=bank.filter(q=>saga.drill[miKey(type,q)]).length
+ let ebHtml=(isVocab&&typeof curExamBook==='function')?'<div class="row" style="background:#eef7fc;padding:7px 10px;border-radius:12px;margin-bottom:6px"><small style="color:#114873;font-weight:bold">📚 当前词库：'+esc(curExamBook().title)+'</small>'+btn('换词书',"examModal('pickMini(\\''+miniSelected+'\\')')",'small','style="min-height:28px;padding:2px 9px;font-size:12px"')+'</div>':''
+ modal('<div class="row"><h2>'+miniLabels[type]+'</h2>'+circ('close','closePop()','关闭')+'</div>'+ebHtml+'<p class="note">'+
+ ({spell:'用字母拼出目标考试词汇，轻松模式自动填首字母，卡住可点「💡 填一格」。',
    sort:'按中文提示依次点选意群，可随时点「💡 提示一块」。',
-   link:'先选英文，再配对中文。答错可重试，首次配对成功得分。',
+   link:'先选英文，再配对中文词义。答错可重试，首次配对成功得分。',
    proof:'先点出含语病的一段（带免罚容错与「💡 排除一段」），再选正确改法。',
    tele:'播放空港英语电报，按顺序点选关键信息词块，支持文字骨架辅助。'})[type]+'</p>'+
  cap('已练 '+done+' / '+bank.length)+tabList(['进阶','挑战','精英'],miniLv-1,'miniSetLevel')+
- (['spell','link'].includes(type)?'<div class="topicList">'+topics.map((v,i)=>btn(v,'setTopic('+i+')','small '+(miniTopic===i?'active':''))).join('')+'</div>':'')+
+ (isVocab?'<div class="topicList">'+filters.map(([,label],i)=>btn(label,'setTopic('+i+')','small '+(miniTopic===i?'active':''))).join('')+'</div>':'')+
  btn('开始挑战','freeMini()','action shine'))
 }
 function setTopic(n){miniTopic=n;pickMini(miniSelected)}
@@ -35,7 +48,9 @@ function miniSetLevel(i){miniLv=i+1;pickMini(miniSelected)}
 function freeMini(){miniStart(miniSelected,miniLv,null,miniBase)}
 function miniChoose(type,level,count,source){
  miniSets.proof=PROOFS;miniSets.tele=TELE
- let topics=getTopics(),bank=miniSets[type]||[],rev=source==='review',now=Date.now(),topic=['training','expHub'].includes(source)&&['spell','link'].includes(type)?topics[miniTopic]:null
+ let isVocab=['spell','link'].includes(type),filters=getMiniPosFilters()
+ let bank=isVocab?getSpellLinkBank():(miniSets[type]||[]),rev=source==='review',now=Date.now()
+ let posKey=(['training','expHub','arcadeHub'].includes(source)&&isVocab&&filters[miniTopic])?filters[miniTopic][0]:'all'
  let log=q=>saga.drill[miKey(type,q)]
  function weight(q){
   let l=log(q)
@@ -43,13 +58,16 @@ function miniChoose(type,level,count,source){
   if(l.box!=null&&l.box<3&&(rev||l.due<=now))return -5+l.due/1e12
   return l.n
  }
- let all=bank.filter(q=>(!level||q.level===level)&&(!topic||topic===topics[0]||q.topic===topic))
+ let matchFilter=q=>posKey==='all'?true:posKey==='col'?q.idx==null:q.pos===posKey
+ let all=bank.filter(q=>(!level||q.level===level)&&matchFilter(q))
+ if(all.length<count)all=bank.filter(matchFilter)
  if(all.length<count)all=bank.slice()
  let sorted=shuffle(all).sort((q,r)=>weight(q)-weight(r))
  if(rev&&type!=='link')sorted=sorted.filter(q=>log(q)?.box!=null&&log(q).box<3)
  let used=new Set(),chosen=[]
  for(let q of sorted){
-  let uniq=type==='link'?q.zh:(q.id||q.zh||q.voice)
+  let uniq=type==='link'?(q.zh+'|'+q.en.toLowerCase()):(q.id||q.zh||q.voice)
+  if(type==='link'&&chosen.some(c=>c.zh===q.zh||c.en.toLowerCase()===q.en.toLowerCase()))continue
   if(used.has(uniq))continue
   used.add(uniq);chosen.push(q);if(chosen.length===count)break
  }
@@ -67,7 +85,7 @@ function findMiniObj(type,id){
  if(type==='sort')return SENTENCES[+id]
  if(type==='proof')return PROOFS.find(c=>c.id===id)
  if(type==='tele')return TELE.find(c=>c.id===id)
- return GLOSS.find(c=>c.id===id)
+ return (typeof vocab8ById!=='undefined'&&vocab8ById[id])||GLOSS.find(c=>c.id===id)
 }
 function miniReview(){
  miniSets.proof=PROOFS;miniSets.tele=TELE
@@ -108,6 +126,7 @@ function miniHome(){
  silence()
  if(mini.exp)expRoad()
  else if(mini.source==='training')training()
+ else if(mini.source==='arcadeHub')arcadeHub()
  else if(mini.source==='review')miniReview()
  else if(mini.source==='daily')dailyPage()
  else expHub()
@@ -131,10 +150,11 @@ function tilePage(){
  if(m.order.map(i=>m.tiles[i]).join('|')===m.tiles.join('|'))m.order.reverse()
  if(df===0||m.exp&&hasItem(4))m.selected=[0]
  let clue=spell?q.phrase.replace(new RegExp('\\b'+q.en+'\\b'),'_____'):q.zh
+ let spellDef=spell?(q.cn&&q.cn!==q.zh?esc(q.cn)+'（'+esc(q.zh)+'）':esc(q.zh)):''
  page('tilePage',miniBar()+'<div class="scroll"><div class="paper tiles '+(spell?'letters':'clauses')+'">'+
- '<div class="row"><label>'+(spell?q.topic+' · 补全搭配':'按中文还原目标句')+'</label><small>'+pad(m.at+1)+' / '+pad(m.list.length)+'</small></div>'+
+ '<div class="row"><label>'+(spell?q.topic+' · 拼写挑战':'按中文还原目标句')+'</label><small>'+pad(m.at+1)+' / '+pad(m.list.length)+'</small></div>'+
  '<h3>'+esc(clue)+'</h3>'+
- (spell?'<div class="row"><b>'+esc(q.cn)+'（'+esc(q.zh)+'）</b>'+btn(ic('sound',16)+' 听词',"readTile()",'small')+'</div>':'')+
+ (spell?'<div class="row"><b>'+spellDef+'</b>'+btn(ic('sound',16)+' 听词',"readTile()",'small')+'</div>':'')+
  '<div id="assembled"></div><div class="row tileTools">'+
  btn(ic('bulb',15)+' '+(spell?'填一格':'提示一块'),'tileHint()','hintBtn')+
  btn('清空','tileUndo(-1)','textbtn')+btn(ic('retry',15)+' 撤回','tileUndo(-2)','textbtn')+'</div>'+
@@ -191,7 +211,7 @@ function linkLeft(i){
  let m=mini;if(m.block||m.matched.includes(i))return
  $$('.en.pick').forEach(el=>el.classList.remove('pick'))
  m.left=i;$('#ln'+i).classList.add('pick')
- $('#linkInfo').innerHTML='<strong>'+esc(m.list[i].phrase)+'</strong><br>根据这个搭配，选择右侧的中文义项。'
+ $('#linkInfo').innerHTML='<strong>'+esc(m.list[i].phrase)+'</strong><br>根据上方词条与音标/搭配，选择右侧对应的中文词义。'
 }
 function linkRight(i){
  let m=mini,k=m.left;if(m.block||m.matched.includes(i))return

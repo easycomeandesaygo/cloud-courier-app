@@ -13,8 +13,14 @@ function proofToQuiz(p){
 }
 function netCardById(id){
  if(byId[id])return byId[id]
+ if(typeof examCardById==='function'){let ec=examCardById(id);if(ec)return ec}
  let p=(window.PROOFS||[]).find(x=>x.id===id)
  return p?proofToQuiz(p):null
+}
+function defaultNetExamIdx(){
+ if(typeof curExamKey!=='function')return 0
+ let k=curExamKey()
+ return k==='cet4'?1:(k==='cet6'||k==='cet6plus')?2:k==='ielts'?3:0
 }
 function sendNet(action,record={}){
  if(!room?.online)return
@@ -44,7 +50,7 @@ function multiplayer(message=''){
  '<small>支持跨网在线匹配、6 位云房间码与同一 Wi-Fi 免流直连。仅交换对局指令与公开段位，绝不上传个人录音。</small></div>'
  if(typeof renderOnlinePlaza==='function'&&netTab===0){
   if(P.store?.consent&&!cloudStatusInfo)refreshCloudStatus(true)
-  page('duo',bar('联机大厅','home()',pill(ic('cloud',16)+' 在线 7.0'))+
+  page('duo',bar('联机大厅','home()',pill(ic('cloud',16)+' 在线 8.0'))+
    '<div class="scroll">'+renderOnlinePlaza(message)+manualHtml+'</div>',home,'night')
   return
  }
@@ -61,7 +67,7 @@ function multiplayer(message=''){
 }
 function prepareNet(host){
  detachNet()
- room={host,online:false,phase:host?'opening':'looking',round:0,rev:0,mode:5,diff:0,span:0,map:0,ready:false,ip:'',code:'',peerPkt:null,fedPeer:false,syncedBond:false}
+ room={host,online:false,phase:host?'opening':'looking',round:0,rev:0,mode:5,diff:0,span:0,exam:defaultNetExamIdx(),map:0,ready:false,ip:'',code:'',peerPkt:null,fedPeer:false,syncedBond:false}
  if(host)syncRoomMeta()
 }
 function hostNet(){
@@ -163,9 +169,10 @@ function lanFeedPeer(){
 function netLobby(){
  let r=room;if(!r)return
  r.phase='lobby';job=null;syncRoomMeta()
+ let exNames=typeof NET_EXAM_NAMES!=='undefined'?NET_EXAM_NAMES:['全词库','四级词库','六级词库','雅思词库']
  let modeTabs=r.host?'<div class="modeGrid">'+netModes.map((m,i)=>(i===3&&!window.PROOFS?.length)?'':btn(m,'setNetMode('+i+')','small '+(r.mode===i?'active':''))).join('')+'</div>':''
- let options=r.host?'<div class="modes">'+modeTabs+tabList(netRanks,r.diff,'setNetRank')+tabList((isQuizMode(r.mode)?['6 题','12 题','18 题']:['8 道门','16 道门','24 道门']),r.span,'setSpan')+'</div>':
- '<div class="target">'+netModes[r.mode]+' · '+netRanks[r.diff]+' · '+(isQuizMode(r.mode)?netLength(r)+' 题':netLength(r)+' 道门')+'</div>'
+ let options=r.host?'<div class="modes">'+modeTabs+(r.mode!==3?tabList(exNames,r.exam||0,'setNetExam'):'')+tabList(netRanks,r.diff,'setNetRank')+tabList((isQuizMode(r.mode)?['6 题','12 题','18 题']:['8 道门','16 道门','24 道门']),r.span,'setSpan')+'</div>':
+ '<div class="target">'+netModes[r.mode]+(r.mode!==3?' · '+exNames[r.exam||0]:'')+' · '+netRanks[r.diff]+' · '+(isQuizMode(r.mode)?netLength(r)+' 题':netLength(r)+' 道门')+'</div>'
  let preview=isQuizMode(r.mode)?'':('<div class="matchMap" style="background-image:url('+mapArt[r.map]+'.webp)">'+
  (r.host?circ('back','netMap(-1)','上一空域'):'')+'<span>'+(r.mode===1?'<img src="'+realm(r.map)+'">':r.mode===5?'<img src="tree6.png">':'')+chapters[r.map]+'</span>'+(r.host?circ('next','netMap(1)','下一空域'):'')+'</div>')
  let hint=r.host?(r.online?(r.ready?'队友已准备':'等待对方准备'):'等待对方加入'):r.ready?'已准备，等待房主开始':'准备好后由房主开局'
@@ -180,24 +187,39 @@ function netLobby(){
 }
 function netConfigure(){
  let r=room;r.ready=false;r.rev++;syncRoomMeta()
- sendNet('cfg',{mode:r.mode,map:r.map,diff:r.diff,span:r.span,rev:r.rev})
+ sendNet('cfg',{mode:r.mode,map:r.map,diff:r.diff,span:r.span,exam:r.exam||0,rev:r.rev})
  if(r.phase==='lobby'||r.phase==='opening')netLobby()
 }
 function setNetMode(k){if(room.host&&room.mode!==k){room.mode=k;netConfigure()}}
 function setNetRank(k){if(room.host&&room.diff!==k){room.diff=k;netConfigure()}}
+function setNetExam(k){if(room.host&&(room.exam||0)!==k){room.exam=k;netConfigure()}}
 function netMap(n){if(room.host){room.map=(room.map+n+mapArt.length)%mapArt.length;netConfigure()}}
 function netReady(){
  let r=room;if(r.host||!r.online||!r.rev)return
  r.ready=!r.ready;sendNet('ready',{value:r.ready,rev:r.rev});netLobby()
 }
 function buildMatch(){
- let r=room,lev=r.diff+1
+ let r=room,lev=r.diff+1,ek=(typeof NET_EXAM_KEYS!=='undefined'&&NET_EXAM_KEYS[r.exam||0])||'all'
  if(r.mode===3){
   let bank=(window.PROOFS||[]).filter(p=>p.level===lev)
   if(bank.length<netLength(r))bank=window.PROOFS||[]
   return shuffle(bank).slice(0,netLength(r)).map(proofToQuiz)
  }
- if(r.mode===2){let selected=[];for(let loop=0;loop<netSpan(r);loop++)for(let b of [WORD,WRITE,LEX,WORD,WRITE,READ])selected.push(shuffleDue(b,lev,1,selected)[0]);return selected}
+ if(r.mode===2){
+  let selected=[]
+  for(let loop=0;loop<netSpan(r);loop++){
+   for(let b of ['v','w','f','v','w','r']){
+    if(b==='v'&&typeof pickExamVocabQuizzes==='function')selected.push(pickExamVocabQuizzes(ek,lev,1,selected)[0])
+    else if(b==='f'&&typeof pickExamGates==='function')selected.push(pickExamGates(ek,lev,1,selected)[0])
+    else selected.push(shuffleDue(banks[b],lev,1,selected)[0])
+   }
+  }
+  return selected
+ }
+ if(typeof pickExamGates==='function'){
+  let gates=pickExamGates(ek,lev,netLength(r))
+  if(gates.length===netLength(r))return gates
+ }
  let selected=[]
  for(let k=0;k<netLength(r);k++){
   let type=(k+r.map)%3
@@ -400,7 +422,8 @@ function receiveNet(d){
  }
  if(key==='cfg'&&!r.host&&['lobby','result'].includes(r.phase)){
   if(!validInt(d.span,0,2)||!validInt(d.mode,0,netModes.length-1)||!validInt(d.diff,0,2)||!validInt(d.map,0,mapArt.length-1)||!validInt(d.rev,1,100000))return
-  Object.assign(r,{mode:d.mode,diff:d.diff,span:d.span,map:d.map,rev:d.rev,ready:false})
+  let ex=validInt(d.exam,0,3)?d.exam:0
+  Object.assign(r,{mode:d.mode,diff:d.diff,span:d.span,exam:ex,map:d.map,rev:d.rev,ready:false})
   if(r.phase==='lobby')netLobby();return
  }
  if(key==='ready'&&r.host&&['lobby','result'].includes(r.phase)&&d.rev===r.rev&&d.round===r.round&&typeof d.value==='boolean'){
@@ -408,7 +431,7 @@ function receiveNet(d){
  }
  if(key==='start'&&!r.host&&r.phase==='lobby'&&d.rev===r.rev&&d.round===r.round+1){
   let validPrefix=r.mode===3?'p':r.mode===2?'rwfv':'f'
-  if(!validInt(d.seed,0,2147483647)||!Array.isArray(d.ids)||d.ids.length!==netLength(r)||d.ids.some(id=>typeof id!=='string'||!netCardById(id)||!validPrefix.includes(id[0])))return multiplayer('题库版本不同，请两端都安装 4.0 版。')
+  if(!validInt(d.seed,0,2147483647)||!Array.isArray(d.ids)||d.ids.length!==netLength(r)||d.ids.some(id=>typeof id!=='string'||!netCardById(id)||!validPrefix.includes(id[0])))return multiplayer('题库版本不同，请两端都升级至 8.0 全词库版。')
   r.phase='loading';r.seed=d.seed;r.cards=d.ids.map(netCardById);r.round=d.round;netLoading();sendNet('ack');return
  }
  if(d.round!==r.round)return

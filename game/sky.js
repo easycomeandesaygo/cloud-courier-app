@@ -38,7 +38,7 @@ const diffNames=['轻松','标准','王牌']
 const diffTitles=['轻松模式 · 5心护盾 · 穿错门不扣心 · 词义提示','标准模式 · 4心容错 · 适中航速 · 免费助攻','王牌模式 · 3心紧凑高速 · 结算金币经验 +35%']
 const activePerk=()=>P.perkOn!==false?P.skin:0
 const maxHearts=()=>[5,4,3][P.diff??0]
-const init={money:0,xp:0,diff:0,stars:{},owned:[0],skin:0,log:{},progress:{},drafts:{},history:[],music:true,sfx:true,haptic:true,perkOn:true,slow:false,days:{},best:0,favs:[],mocks:[],lexOk:{},arcPlays:0}
+const init={money:0,xp:0,diff:0,exam:'all',stars:{},owned:[0],skin:0,log:{},progress:{},drafts:{},history:[],music:true,sfx:true,haptic:true,perkOn:true,slow:false,days:{},best:0,favs:[],mocks:[],lexOk:{},arcPlays:0}
 let P=init
 try{P={...init,...JSON.parse(localStorage.getItem('courier1')||'{}')}}catch(e){}
 if(![0,1,2].includes(P.diff))P.diff=0
@@ -113,18 +113,20 @@ function leave(){modal('<h2>结束今天的飞行？</h2><p>进度已保存在�
 function sparkle(n=15){
  return '<div class="sparks">'+Array.from({length:n},(_,i)=>'<i style="left:'+Math.random()*98+'%;animation-duration:'+(4+Math.random()*5)+'s;animation-delay:-'+Math.random()*8+'s"></i>').join('')+'</div>'
 }
-const pending=()=>Object.keys(P.log).filter(id=>byId[id]&&P.log[id].box!=null&&P.log[id].box<3)
+const cardOf=id=>byId[id]||(typeof examCardById==='function'?examCardById(id):null)
+const pending=()=>Object.keys(P.log).filter(id=>cardOf(id)&&P.log[id].box!=null&&P.log[id].box<3)
 const due=()=>pending().filter(id=>P.log[id].due<=Date.now())
 function home(){
  job=null;quiz=null
  const n=unlocked(),d=due().length+miniDues().length,df=P.diff??0
  let st=P.store||{},logged=!!st.token,pLbl={wechat:'微信',qq:'QQ',pass:'通行证'}[st.provider]||'在线'
+ let eb=typeof curExamBook==='function'?curExamBook():{pill:'全词库',sub:'四六级 · 雅思全词库版'}
  page('home',sparkle()+
  '<div class="hud">'+btn(avatar+'<span>Lv.'+rank()+'<b><i style="width:'+P.xp%100+'%"></i></b></span>','stats()','rank')+'<div class="grow"></div>'+btn(ic('radar',20),'mockHub()','circle','aria-label="全真模考"')+btn(ic('trophy',21),'arcadeIntro()','circle trophy','aria-label="无尽飞行"')+funds()+circ('gear','settings()','设置')+'</div>'+
  '<button class="cadpaBadge" onclick="cadpaModal()">12+<small>适龄提示</small></button>'+
  '<button class="acctBadge" onclick="'+(logged?'accountCenter()':'loginModal()')+'"><i class="dot '+(logged?'':'off')+'"></i>'+(logged?pLbl+' · #'+esc(st.uid):'微信 / QQ 登录')+'</button>'+
- '<div class="logo"><small>✦ &nbsp; SKY COURIER 7.0 &nbsp; ✦</small><h1><span>云海</span><span>信使</span></h1><div><b></b> IELTS · 在线联机版 <b></b></div></div>'+
- homeChallenges()+'<div class="launch"><div class="row" style="gap:7px">'+pill(ic('flag',15)+'航线 '+pad(n)+' · '+stageNames[n-1])+btn(ic('shield',14)+diffNames[df]+'难度','diffModal()','pill diffPill dLv'+df)+'</div>'+
+ '<div class="logo"><small>✦ &nbsp; SKY COURIER 8.0 &nbsp; ✦</small><h1><span>云海</span><span>信使</span></h1><div><b></b> '+esc(eb.sub)+' <b></b></div></div>'+
+ homeChallenges()+'<div class="launch"><div class="row" style="gap:5px;flex-wrap:wrap;justify-content:center">'+pill(ic('flag',14)+'航线 '+pad(n))+btn('📚 '+esc(eb.pill)+' ▾','examModal()','pill examPill')+btn(ic('shield',14)+diffNames[df]+'难度','diffModal()','pill diffPill dLv'+df)+'</div>'+
  btn(ic('plane',26)+(P.stars[lastStage]?'再战终章':n===1?'开始飞行':'继续飞行')+ic('next',18),'brief('+n+')','action shine')+'</div>'+
  '<nav>'+[['map','航线','world()'],['learn','训练营','training()'],['team','联机','multiplayer()'],['review','错题本','review()'],['hangar','机库','hangar()']].map(([i,t,g])=>btn('<span>'+ic(i,26)+(i==='review'&&d?'<em>'+d+'</em>':'')+'</span>'+t,g,'nav')).join('')+'</nav>'+
  '<div class="healthFooter">抵制不良游戏，拒绝盗版游戏。注意自我保护，谨防受骗上当。适度游戏益脑，沉迷游戏伤身。合理安排时间，享受健康生活。</div>',leave,'cover')
@@ -146,14 +148,15 @@ function setDiffMode(k,returnFn='home()'){
  notice('已切换为「'+diffNames[k]+'模式」')
 }
 function settings(){
- modal('<div class="row"><h2>飞行与账号设置</h2>'+circ('close','closePop()','关闭')+'</div>'+
+ modal('<div class="row"><h2>飞行与词书设置</h2>'+circ('close','closePop()','关闭')+'</div>'+
  btn('账号与云存档　<b>'+(P.store?.token?({wechat:'微信',qq:'QQ',pass:'通行证'}[P.store.provider]||'')+' #'+esc(P.store.uid):'微信 / QQ 登录')+'</b>'+ic('next',16),'accountCenter()','line')+
+ btn('备考词书选择　<b>'+(typeof curExamBook==='function'?curExamBook().pill:'全词库')+'</b>'+ic('next',16),"examModal('settings()')",'line')+
  btn('游玩难度　<b>'+diffNames[P.diff??0]+'模式</b>'+ic('next',16),"diffModal('settings')",'line')+
  [['music','背景音乐'],['sfx','动作音效'],['haptic','触觉震动反馈'],['perkOn','邮机领航特技（仅单机生效）'],['slow','额外慢速 · 航速再降 25%']].map(([k,t])=>btn(t+'<span class="toggle '+(P[k]!==false&&P[k]?'on':'')+'"></span>',"option('"+k+"')",'line')).join('')+
- '<p class="note">支持微信 / QQ 登录、云存档同步及跨网在线联机。所有题目与小游戏均内置「💡 助攻」按钮。</p>'+
+ '<p class="note">涵盖大学英语四级（3,815词）、六级（5,371词）与雅思（4,974+词）共 7,539 个考试大纲词汇，随时可自由切换。</p>'+
  '<div class="row pair">'+btn('玩法说明','guide()','soft')+btn('本地备份码','backupModal()','soft')+'</div>'+
  '<div class="row pair">'+btn('隐私政策',"legalDocModal('privacy')",'soft','style="font-size:12.5px;min-height:36px"')+btn('适龄提示 12+','cadpaModal()','soft','style="font-size:12.5px;min-height:36px"')+'</div>'+
- '<small class="muted">云海信使 7.0.0 · 正式上架版 · 原创雅思学术类备考</small>')
+ '<small class="muted">云海信使 8.0.0 · 四六级·雅思全词库正式上架版</small>')
 }
 function option(k){P[k]=!(P[k]!==false&&P[k]);save();audioPower();settings()}
 function backupModal(){
@@ -191,7 +194,8 @@ const plan=course
 function brief(n){
  if(n>unlocked())return notice('先完成上一条航线')
  let j=plan(n),pk=planePerks[activePerk()]||planePerks[0],vm=variantMeta[j.variant]||variantMeta.cruise,df=P.diff??0;chosen=0
- modal('<div class="row"><label>航线 '+pad(n)+'　'+chapters[j.chapter]+'</label>'+btn(diffNames[df]+'难度 ▾',"diffModal('brief("+n+")')",'small')+' '+circ('close','closePop()','关闭')+'</div>'+
+ let ebShort=typeof curExamBook==='function'?curExamBook().short:'全词库'
+ modal('<div class="row"><label>航线 '+pad(n)+' · '+chapters[j.chapter]+'</label><div class="row" style="gap:5px">'+btn('📚 '+ebShort+' ▾',"examModal('brief("+n+")')",'small','style="min-height:30px;padding:3px 8px;font-size:12px"')+btn(diffNames[df]+' ▾',"diffModal('brief("+n+")')",'small','style="min-height:30px;padding:3px 8px;font-size:12px"')+circ('close','closePop()','关闭')+'</div></div>'+
  '<div class="briefrow"><img src="'+(j.boss?realm(j.chapter):'cat.webp')+'"><div><h2>'+stageNames[n-1]+'</h2><p>'+stories[n-1]+'</p></div></div>'+
  '<div class="target">'+ic('flag',18)+' '+vm[0]+'　·　答对 '+j.need+'/'+j.types.length+' 题'+(j.boss?'　·　破盾 '+j.gateNeed+'/'+(j.gates*2):'　·　'+j.gates*2+' 道门')+'</div>'+
  '<div class="perkBanner">'+ic(j.variant==='breeze'?'star':j.variant==='rings'?'bolt':'plane',16)+' <b>'+vm[0]+'</b>：'+vm[1]+(activePerk()?'（'+skins[P.skin][0]+'：'+pk[0]+'）':'')+'</div>'+

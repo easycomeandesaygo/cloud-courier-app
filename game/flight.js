@@ -28,7 +28,10 @@ function depart(n){
  let j=job
  j.flightWords=flightDeck(j.chapter,j.gates*2)
  let qLv=Math.max(1,(j.chapter<3?j.chapter+1:j.chapter===3||j.chapter===4&&j.quizList.length%2?2:3)-(df===0?1:0))
- for(let t of j.types){let next=shuffleDue(banks[t],qLv,1,j.quizList)[0];j.quizList.push(next)}
+ for(let t of j.types){
+  let next=(t==='v'&&typeof pickExamVocabQuizzes==='function')?pickExamVocabQuizzes(curExamKey(),qLv,1,j.quizList)[0]:shuffleDue(banks[t],qLv,1,j.quizList)[0]
+  j.quizList.push(next)
+ }
  fly()
 }
 function fly(){
@@ -293,8 +296,8 @@ function fly(){
  let ratio=1-rem/delta
  y=h*(.295+.39*ratio)+(rem<0?-rem*h*.6:0)
  if(rem>0){
-  let kd=o.q.kind||0,kCls=['kSyn','kAnt','kCol'][kd]
-  let sub=kd===2?(glossById[o.q.id]?.cn||''):(o.q.id.startsWith('f3x')||o.q.id.startsWith('f4x')||kd===0?o.q.text:'')
+  let kd=o.q.kind||0,kCls=['kSyn','kAnt','kCol','kSyn','kCol'][kd]||'kSyn'
+  let sub=kd>=3?(o.q.text||''):kd===2?(glossById[o.q.id]?.cn||''):(o.q.id.startsWith('f3x')||o.q.id.startsWith('f4x')||kd===0?o.q.text:'')
   let clue=!net&&df===0?gateClue(o.q):''
   let hintLine=clue&&(!sub||!sub.includes(clue))?(sub&&sub!==o.q.word?sub+' · 提示：'+clue:'提示：'+clue):(sub&&sub!==o.q.word?sub:'')
   prompt='<small class="'+kCls+'">'+gateNames[kd]+(L===2?' · 二选一':'')+'　'+(o.num+1)+'/'+j.gates+'</small><strong style="font-size:'+clamp(320/Math.max(8,o.q.word.length),15.5,23)+'px">'+esc(o.q.word)+'</strong>'+(hintLine?'<i>'+esc(hintLine)+'</i>':'')
@@ -403,7 +406,8 @@ function arcadeNext(){
  let j=job
  if(j.hp>0){
  j.wave++;j.chapter=Math.floor(j.wave/2)%mapArt.length;j.n=1+j.chapter*5
- j.flightWords=shuffleDue(LEX,Math.min(3,1+Math.floor(j.wave/2)),4,j.flightWords)
+ let wLv=Math.min(3,1+Math.floor(j.wave/2))
+ j.flightWords=typeof pickExamGates==='function'?pickExamGates(curExamKey(),wLv,4,j.flightWords):shuffleDue(LEX,wLv,4,j.flightWords)
  fly();return
  }
  let record=j.score>(P.arcBest||0)
