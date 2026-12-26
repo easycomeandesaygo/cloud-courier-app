@@ -35,11 +35,12 @@ function dailyLevel(){return (P.diff??0)===0?1:Math.min(3,1+Math.floor(saga.seal
 function dailyReady(){return orders().every(v=>v[3]>=v[4])}
 function homeChallenges(){
  let d=daily(),pImg=typeof petForm==='function'?petForm().img:'pet0.png',hDot=typeof havenReadyDot==='function'&&havenReadyDot()
- return '<div class="goals">'+
+ return '<div class="goals goals5">'+
+  btn(ic('castle',23)+'<b>3D云城</b>','clashHub()','goClash')+
   btn('<img src="'+aircraft(4+Math.min(jetNames.length-1,jetPrice.filter(n=>n<=sealCount()).length))+'"><b>大远征</b>','expHub()','goExp')+
-  btn(ic('joy',24)+'<b>游乐场</b>','arcadeHub()','goArcade')+
+  btn(ic('joy',23)+'<b>游乐场</b>','arcadeHub()','goArcade')+
   btn('<img src="'+pImg+'"><b>养成屋</b>'+(hDot?'<i></i>':''),'havenHub(0)','goHaven')+
-  btn(ic(d.claimed?'tick':'mail',24)+'<b>每日</b>'+(!d.claimed&&dailyReady()?'<i></i>':''),'dailyPage()','goToday')+'</div>'
+  btn(ic(d.claimed?'tick':'mail',23)+'<b>每日</b>'+(!d.claimed&&dailyReady()?'<i></i>':''),'dailyPage()','goToday')+'</div>'
 }
 function dailyPage(){
  job=quiz=null;let d=daily(),ready=dailyReady(),date=new Date()

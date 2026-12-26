@@ -9,7 +9,8 @@ function training(){
  '<div class="scroll">'+
  (typeof examBannerHtml==='function'?examBannerHtml('training()'):'')+
  '<div class="noteSky">'+avatar+'<div><b>今日已答 '+(P.days[day()]||0)+' 题 · '+diffNames[P.diff??0]+'难度</b><small>当前词库：'+eb.pill+'（'+eTotal+' 词） · 所有练习均支持 💡 智慧助攻。</small></div></div>'+
- '<div class="paper list">'+cap('趣味玩法与错题本')+
+ '<div class="paper list">'+cap('3D 部落策略 · 趣味游乐场 · 错题本')+
+ menuEntry('castle','3D 云城争霸（部落建城 & 塔防）','背单词升级 3D 城堡与防御塔 · 疾速识词派兵掠夺资源','clashHub()',0)+
  menuEntry('joy','云海游乐场','热气球射击 · 猫咪跳跳岛 · 翻翻乐 · 词性/趋势分拣','arcadeHub()',3)+
  menuEntry('review','错题与收藏本',(dCount?dCount+' 题到期复习 · ':'')+'按题型筛选与重点收藏','review()',4)+'</div>'+
  '<div class="paper list">'+cap('全考纲词典与模考')+

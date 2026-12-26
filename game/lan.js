@@ -43,7 +43,9 @@ function multiplayer(message=''){
  detachNet();job=null;quiz=null
  let s=P.multi||{total:0,won:0,raids:0}
  let bLv=typeof bondLevel==='function'?bondLevel():1,mate=typeof partnerView==='function'?partnerView():null
- let manualHtml='<div class="paper manual">'+cap('六种在线与局域网互通玩法')+
+ let manualHtml='<div class="paper" style="margin-bottom:12px">'+
+  menuEntry('castle','3D 云城争霸 · 掠夺战与阵型切磋','背单词升级 3D 防御塔 · 疾速识词派兵攻城 · 支持好友 3D 阵型码切磋','clashHub()',0)+
+ '</div><div class="paper manual">'+cap('六种在线与局域网互通玩法')+
  '<b>灵宠共修（零压力双人升级）</b><p>双方携带进化灵宠并肩穿云！穿错门免扣血，每 3 连击向队友发送「同心祝福 (+6金币 & 护盾)」，通关享 1.5 倍双人共修经验、云莓果与星露大奖！</p>'+
  '<b>首领合击 / 双人护航</b><p>双人合作击碎 24 空域首领共享护盾，或在雷暴中 4 连击远程为同伴充能护盾。</p>'+
  '<b>飞行竞速 / 答题对决 / 排雷竞速</b><p>同赛道选词、综合考题限时抢答或学术语法排雷对决，在线匹配获胜可晋升全服天梯段位（RP）！</p>'+

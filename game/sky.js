@@ -86,6 +86,7 @@ function page(name,html,back=home,bg='map'){
  if(current==='speaking'&&name!=='speaking'){endTalk()}
  if(flight&&name!=='flight'){cancelAnimationFrame(flight.frame);flight=null}
  if(typeof stopArcadeLoop==='function'&&!['arcBalloon','arcHopper','arcFlip','arcSorter'].includes(name))stopArcadeLoop()
+ if(typeof stopClashLoop==='function'&&name!=='clash')stopClashLoop()
  current=name;backAction=back;root.className=name;$('#scene').dataset.screen=name;art.className=bg
  art.style.backgroundImage='url('+bg+'.webp)';root.innerHTML=html;root.scrollTop=0
  native?.barColor(bg==='cover'?'#037fb3':bg==='night'?'#0e2552':bg==='dusk'?'#513451':'#095583')
@@ -125,7 +126,7 @@ function home(){
  '<div class="hud">'+btn(avatar+'<span>Lv.'+rank()+'<b><i style="width:'+P.xp%100+'%"></i></b></span>','stats()','rank')+'<div class="grow"></div>'+btn(ic('radar',20),'mockHub()','circle','aria-label="全真模考"')+btn(ic('trophy',21),'arcadeIntro()','circle trophy','aria-label="无尽飞行"')+funds()+circ('gear','settings()','设置')+'</div>'+
  '<button class="cadpaBadge" onclick="cadpaModal()">12+<small>适龄提示</small></button>'+
  '<button class="acctBadge" onclick="'+(logged?'accountCenter()':'loginModal()')+'"><i class="dot '+(logged?'':'off')+'"></i>'+(logged?pLbl+' · #'+esc(st.uid):'微信 / QQ 登录')+'</button>'+
- '<div class="logo"><small>✦ &nbsp; SKY COURIER 8.0 &nbsp; ✦</small><h1><span>云海</span><span>信使</span></h1><div><b></b> '+esc(eb.sub)+' <b></b></div></div>'+
+ '<div class="logo"><small>✦ &nbsp; SKY COURIER 9.0 &nbsp; ✦</small><h1><span>云海</span><span>信使</span></h1><div><b></b> '+esc(eb.sub)+' <b></b></div></div>'+
  homeChallenges()+'<div class="launch"><div class="row" style="gap:5px;flex-wrap:wrap;justify-content:center">'+pill(ic('flag',14)+'航线 '+pad(n))+btn('📚 '+esc(eb.pill)+' ▾','examModal()','pill examPill')+btn(ic('shield',14)+diffNames[df]+'难度','diffModal()','pill diffPill dLv'+df)+'</div>'+
  btn(ic('plane',26)+(P.stars[lastStage]?'再战终章':n===1?'开始飞行':'继续飞行')+ic('next',18),'brief('+n+')','action shine')+'</div>'+
  '<nav>'+[['map','航线','world()'],['learn','训练营','training()'],['team','联机','multiplayer()'],['review','错题本','review()'],['hangar','机库','hangar()']].map(([i,t,g])=>btn('<span>'+ic(i,26)+(i==='review'&&d?'<em>'+d+'</em>':'')+'</span>'+t,g,'nav')).join('')+'</nav>'+
@@ -156,7 +157,7 @@ function settings(){
  '<p class="note">涵盖大学英语四级（3,815词）、六级（5,371词）与雅思（4,974+词）共 7,539 个考试大纲词汇，随时可自由切换。</p>'+
  '<div class="row pair">'+btn('玩法说明','guide()','soft')+btn('本地备份码','backupModal()','soft')+'</div>'+
  '<div class="row pair">'+btn('隐私政策',"legalDocModal('privacy')",'soft','style="font-size:12.5px;min-height:36px"')+btn('适龄提示 12+','cadpaModal()','soft','style="font-size:12.5px;min-height:36px"')+'</div>'+
- '<small class="muted">云海信使 8.0.0 · 四六级·雅思全词库正式上架版</small>')
+ '<small class="muted">云海信使 9.0.0 · 3D云城争霸 · 四六级·雅思全词库版</small>')
 }
 function option(k){P[k]=!(P[k]!==false&&P[k]);save();audioPower();settings()}
 function backupModal(){
@@ -179,7 +180,7 @@ function importSave(){
   save();fx('win');closePop();home();notice('存档已成功恢复！')
  }catch(e){notice('备份码格式无效，未改动当前存档')}
 }
-function guide(){modal('<h2>飞行与同心养成手册 6.0</h2><p><b>云岛养成屋</b>：喂食云莓与星露让云海灵宠经历「幼羽云团 → 晴空羽灵 → 琥珀星狐 → 苍穹云龙 → 曜金圣凰」五阶进化并亲自伴飞助战；升级信使四大天赋树与三大家园设施获得全局经验金币加成。</p><p><b>和别人一起升级</b>：既可在同一 Wi-Fi「双人」局域网房间实时结伴共修、互喂灵宠、同场升级，也可生成「异地共修口令」发给微信好友同步双方经验，共同培育同心神树并领取双人升级宝箱与星章！</p><p><b>三档难度与云海游乐场</b>：默认开启零压力轻松难度，随时畅玩热气球射击、猫咪跳跳岛、邮票翻翻乐与空港分拣台。</p>'+btn('知道了','closePop()'))}
+function guide(){modal('<h2>3D云城争霸与全词库手册 9.0</h2><p><b>🏰 3D 云城争霸（部落建城 + 掠夺 + 塔防）</b>：单指 360° 旋转你的 3D 浮空城堡！点击建筑即可<b>通过背单词建造与升级主堡、金矿、圣水采集器、加农炮、电磁塔与迫击炮</b>，支持自由移动布阵与分享 3D 阵型码；进入<b>掠夺进攻</b>或<b>3D 塔防</b>后，快速识别单词即可源源不断召唤 3D 猫卫、弩手、爆破兵、苍穹圣龙与陨星词咒掠夺金币圣水！</p><p><b>📚 四六级与雅思 7,539 词自选</b>：随时一键切换四级、六级、六级进阶、雅思或全满贯词书，飞行、3D 云城、游乐场与闪卡同步切换。</p><p><b>🐾 灵宠养成与跨网联机</b>：培育五阶进化灵宠伴飞助战，支持微信/QQ云存档、4G/5G 全网快速匹配与 6 位好友房！</p>'+btn('知道了','closePop()'))}
 function world(c=Math.floor((unlocked()-1)/5)){
  which=c
  let p=[[25,87],[62,69],[40,50],[67,32],[37,12]]

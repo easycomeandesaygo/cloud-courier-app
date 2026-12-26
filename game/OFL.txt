@@ -97,3 +97,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 Exam Vocabulary Dataset Attribution (CET-4 / CET-6 / IELTS Word Bank)
 Source: ECDICT (https://github.com/skywind3000/ECDICT) & wordtyper-vocabularies
 Copyright (c) 2025 Linwei (skywind3000) — Licensed under the MIT License.
+
+---
+Three.js r128 3D Engine (three.min.js):
+Copyright 2010-2021 Three.js Authors (https://threejs.org/). Licensed under the MIT License.
+

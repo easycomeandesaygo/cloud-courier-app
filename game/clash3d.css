@@ -1,0 +1,83 @@
+/* Cloud Courier 9.0: 3D Sky Bastion Clash (Clash of Clans + 3D Tower Defense + Word Upgrade & Rapid Word Raid) */
+.clash{padding:0!important;overflow:hidden!important;background:#071d36}
+#clashStage{position:relative;width:100%;height:100%;overflow:hidden;touch-action:none;user-select:none;background:radial-gradient(circle at 50% 28%,#2c8fd6,#0d3d6e 68%,#071b34)}
+#clashCv{display:block;width:100%;height:100%;touch-action:none}
+
+#modal{z-index:60!important}
+#toast{z-index:70!important}
+/* Top HUD over 3D Viewport */
+.clashTop{position:absolute;top:max(8px,env(safe-area-inset-top));left:8px;right:8px;z-index:8;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.clashTopRow{display:flex;align-items:center;justify-content:space-between;gap:5px;pointer-events:auto}
+.clashResBar{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.cRes{display:inline-flex;align-items:center;gap:4px;background:#08223dcc;color:#fff8e6;border:1.5px solid #8fd8ff66;border-radius:99px;padding:4px 9px;font:bold 12.5px/1.2 system-ui;backdrop-filter:blur(4px)}
+.cRes.gold{border-color:#ffd66b99;color:#ffe999}
+.cRes.elx{border-color:#f09eff99;color:#fbd5ff}
+.cRes.cup{border-color:#ffb86b99;color:#ffdca8}
+.cCamTools{position:absolute;right:8px;top:92px;z-index:8;display:flex;flex-direction:column;gap:6px}
+.cCamBtn{width:36px;height:36px;border-radius:12px;background:#092644cc;color:#e7f6ff;border:1.5px solid #9ad9ff66;font:bold 15px system-ui;display:grid;place-items:center;padding:0;min-height:0;box-shadow:0 3px 8px #020d1a66}
+.cCamBtn.on{background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;border-color:#fde68a}
+
+/* Mode Banner & Scout / Raid Info */
+.clashBanner{align-self:center;background:#07203be0;color:#e9f7ff;border:1.5px solid #7dd3fc77;border-radius:14px;padding:5px 12px;font-size:12px;text-align:center;pointer-events:auto;box-shadow:0 4px 14px #030e1c66;max-width:96%}
+.clashBanner b{color:#ffe27a}
+.clashStars{display:inline-flex;gap:3px;font-size:15px;margin-left:6px;color:#54718a}
+.clashStars .lit{color:#ffd43b;text-shadow:0 0 8px #ff9f1a}
+
+/* Village Bottom Action Dock & Building Inspector */
+.clashDock{position:absolute;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));z-index:9;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.clashInspect{pointer-events:auto;background:linear-gradient(180deg,#fffdf6f5,#f4ecddf5);color:#153858;border:2px solid #ffe29c;border-radius:18px;padding:9px 11px;box-shadow:0 8px 22px #03112288}
+.clashInspect .row{gap:8px}
+.clashInspect h3{margin:0;font-size:15.5px;color:#0e4168;display:flex;align-items:center;gap:6px}
+.clashInspect small{display:block;font-size:11.5px;color:#4a6780;margin-top:2px}
+.cStatPills{display:flex;gap:5px;flex-wrap:wrap;margin:5px 0}
+.cStatPills span{background:#e6f3fa;color:#0e4b73;font:bold 11px system-ui;padding:2px 7px;border-radius:8px}
+.clashNavRow{pointer-events:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.cActBtn{min-height:46px;border-radius:15px;padding:5px 4px;font:bold 12px/1.2 system-ui;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:2px solid #fff9;box-shadow:0 4px 0 #07203899,0 6px 14px #020d1b66}
+.cActBtn i{font-style:normal;font-size:17px;line-height:1}
+.cActBtn.build{background:linear-gradient(180deg,#38bdf8,#0284c7);color:#fff}
+.cActBtn.edit{background:linear-gradient(180deg,#a78bfa,#6d28d9);color:#fff}
+.cActBtn.edit.on{background:linear-gradient(180deg,#fbbf24,#d97706);border-color:#fef08a}
+.cActBtn.defend{background:linear-gradient(180deg,#34d399,#059669);color:#fff}
+.cActBtn.raid{background:linear-gradient(180deg,#fb923c,#dc2626);color:#fff;border-color:#fde68a}
+
+/* Rapid Word Recognition Command Deck (Raid & Tower Defense!) */
+.raidDeck{pointer-events:auto;background:linear-gradient(180deg,#0b2748f2,#071a33f8);color:#fff;border:2px solid #7dd3fc88;border-radius:20px;padding:8px 10px;box-shadow:0 10px 26px #010914bb}
+.troopBar{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:7px}
+.troopCard{min-height:46px;border-radius:12px;padding:3px 2px;background:#123861;color:#d6eeff;border:1.5px solid #5bb7e855;font:bold 10.5px/1.15 system-ui;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.troopCard b{font-size:15px;line-height:1.1}
+.troopCard em{font-style:normal;font-size:9.5px;color:#ffd97d}
+.troopCard.sel{background:linear-gradient(180deg,#2563eb,#1d4ed8);border-color:#fde047;box-shadow:0 0 10px #facc1566;color:#fff;transform:translateY(-2px)}
+.troopCard.spell{background:linear-gradient(180deg,#7e22ce,#581c87);border-color:#e9d5ff77}
+.troopCard.spell.ready{background:linear-gradient(180deg,#f59e0b,#dc2626);border-color:#fef08a;animation:pulseSpell .9s infinite alternate}
+@keyframes pulseSpell{from{box-shadow:0 0 4px #fde04766}to{box-shadow:0 0 14px #fde047cc}}
+
+.wordCmdBox{background:#103459;border:1.5px solid #7cd4ff55;border-radius:14px;padding:7px 9px}
+.critTrack{height:5px;background:#081c33;border-radius:99px;overflow:hidden;margin-bottom:5px}
+.critTrack u{display:block;height:100%;background:linear-gradient(90deg,#22d3ee,#facc15,#f97316);transition:width .1s linear}
+.wordPromptRow{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px}
+.wordPromptRow strong{font-size:15.5px;color:#fff9db;letter-spacing:.2px}
+.wordPromptRow small{font-size:11px;color:#93d5ff}
+.wordChoices{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.wAtkBtn{min-height:40px;border-radius:11px;padding:5px 6px;background:linear-gradient(180deg,#fffef8,#e6f2fa);color:#10375c;border:1.5px solid #fff;box-shadow:0 3px 0 #7aa6c7;font:bold 12.5px/1.2 system-ui;word-break:break-word}
+.wAtkBtn:active{transform:translateY(2px)}
+.wAtkBtn.good{background:linear-gradient(180deg,#4ade80,#16a34a)!important;color:#fff!important;border-color:#bbf7d0!important}
+.wAtkBtn.bad{background:linear-gradient(180deg,#fb7185,#e11d48)!important;color:#fff!important}
+
+/* Build Shop & Word Upgrade Trial Modal */
+.buildGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.bShopCard{background:#f5fafd;border:1.5px solid #c9dfec;border-radius:15px;padding:9px;text-align:left;display:flex;flex-direction:column;gap:4px}
+.bShopCard b{color:#113c62;font-size:14px}
+.bShopCard small{color:#4d6b84;font-size:11.5px;line-height:1.35}
+.trialWordHero{background:linear-gradient(135deg,#0f3f6e,#147087);color:#fff;border-radius:16px;padding:12px;text-align:center;margin:8px 0;border:1.5px solid #9beeff77}
+.trialWordHero h3{margin:4px 0;font-size:23px;color:#fff6cc}
+.trialWordHero .ph{color:#bfeaff;font-size:13.5px}
+
+/* Home Screen 5-Icon Entry Grid & 3D Clash Highlight */
+.goals.goals5{grid-template-columns:repeat(5,1fr);gap:5px}
+.goals.goals5 button{padding:7px 2px;font-size:11.5px}
+.goClash{background:linear-gradient(145deg,#ff9a1f,#d9480f)!important;color:#fff9e6!important;border-color:#ffe49c!important;box-shadow:0 4px 0 #8f2d06,0 8px 16px #06182c66!important}
+.goClash b{color:#fff9e6!important}
+
+/* Floating Combat Callout */
+.clashCall{position:absolute;left:50%;top:118px;transform:translateX(-50%);z-index:10;background:#08233fe8;color:#ffe680;border:1.5px solid #fde047aa;border-radius:99px;padding:4px 14px;font:bold 12.5px system-ui;pointer-events:none;opacity:0;transition:opacity .2s}
+.clashCall.on{opacity:1}
